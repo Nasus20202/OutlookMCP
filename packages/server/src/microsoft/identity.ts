@@ -61,7 +61,7 @@ export interface IdentityOptions {
 
 /**
  * Talks to the Microsoft identity platform (Entra ID v2) as the public client the server is configured with
- * (`MICROSOFT_*` in wrangler.jsonc: Thunderbird's). Being a public client, it has no secret: PKCE protects the browser flow, and the
+ * (`MICROSOFT_*` in wrangler.jsonc: Microsoft Graph Command Line Tools). Being a public client, it has no secret: PKCE protects the browser flow, and the
  * refresh token is the credential everything else is derived from.
  */
 export class MicrosoftIdentity {
