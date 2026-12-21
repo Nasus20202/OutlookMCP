@@ -17,17 +17,13 @@ Endpoints for every v2.0 client:
 | **outlook**     | `d3590ed6-52b3-4102-aeff-aad2292ab01c` | `https://login.microsoftonline.com/common/oauth2/nativeclient` | "Microsoft Office". Preauthorized for Mail.ReadWrite, Mail.Send, Calendars.ReadWrite, Contacts.ReadWrite, User.Read. Allowed on tenants that require admin approval for third-party apps. Works for personal accounts too. Device code works. |
 | **thunderbird** | `9e5f94bc-e8a4-4e73-b8be-63364c29d753` | `http://localhost`                                             | "Mozilla Thunderbird". Full Graph scopes, personal accounts work. Refused on tenants that require admin approval for third-party apps (e.g. university tenants). Device code works.                                                           |
 
-Scopes both use:
+Scopes each uses:
 
-```
-offline_access
-https://graph.microsoft.com/User.Read
-https://graph.microsoft.com/Mail.ReadWrite
-https://graph.microsoft.com/Mail.Send
-https://graph.microsoft.com/Calendars.ReadWrite
-https://graph.microsoft.com/Contacts.Read
-https://graph.microsoft.com/MailboxSettings.Read
-```
+- **outlook**: `offline_access`, `User.ReadBasic.All`, `Mail.ReadWrite`, `Mail.Send`, `Calendars.ReadWrite`,
+  `Contacts.ReadWrite` (all preauthorized for it).
+- **thunderbird**: `offline_access`, `User.Read`, `Mail.ReadWrite`, `Mail.Send`, `Calendars.ReadWrite`,
+  `Contacts.Read`, `MailboxSettings.Read` (a third-party app, so it gets normal user consent instead of
+  preauthorization).
 
 `MICROSOFT_OUTLOOK_*` and `MICROSOFT_THUNDERBIRD_*` in `wrangler.jsonc` hold these; `MICROSOFT_DEFAULT_PROVIDER`
 picks the one the setup page starts on.
