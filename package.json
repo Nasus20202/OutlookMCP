@@ -17,12 +17,14 @@
     "deploy": "wrangler deploy",
     "types": "wrangler types --env-interface Env packages/server/worker-configuration.d.ts",
     "typecheck": "pnpm --recursive --if-present typecheck",
-    "test": "vitest run --coverage",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:browser": "pnpm --filter @outlook-mcp/e2e test:browser",
+    "test:clients": "pnpm --filter @outlook-mcp/e2e test:clients",
+    "test:scenarios": "pnpm --filter @outlook-mcp/e2e test:scenarios",
     "lint": "eslint . && prettier --check .",
     "format": "eslint --fix . && prettier --write .",
-    "check": "pnpm lint && pnpm typecheck && pnpm test",
-    "test:clients": "pnpm --filter @outlook-mcp/e2e test:clients"
+    "check": "pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm --filter @outlook-mcp/e2e test"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
