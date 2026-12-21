@@ -23,11 +23,12 @@
   },
   // TOKEN_SECRET is a secret (`wrangler secret put TOKEN_SECRET`), not a var.
   "vars": {
-    // The public OAuth client users sign in with: Thunderbird's Microsoft app registration (see
-    // https://searchfox.org/comm-central/source/mailnews/base/src/OAuth2Providers.sys.mjs). It is a desktop client
-    // with no secret, so Microsoft only redirects it to a loopback address; the user pastes that address back.
-    "MICROSOFT_CLIENT_ID": "9e5f94bc-e8a4-4e73-b8be-63364c29d753",
-    "MICROSOFT_CLIENT_NAME": "Mozilla Thunderbird",
+    // The public OAuth client users sign in with: Microsoft's own "Microsoft Graph Command Line Tools" app
+    // (14d82eec-204b-4c2f-b7e8-296a70dab67e). It is a first-party app, so tenants that block third-party apps
+    // (such as universities) still allow it; Thunderbird's client is refused as needing admin approval.
+    // It is a public client with no secret; Microsoft only redirects it to a loopback address, which the user pastes back.
+    "MICROSOFT_CLIENT_ID": "14d82eec-204b-4c2f-b7e8-296a70dab67e",
+    "MICROSOFT_CLIENT_NAME": "Microsoft Graph Command Line Tools",
     "MICROSOFT_AUTHORIZE_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
     "MICROSOFT_TOKEN_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
     "MICROSOFT_DEVICE_CODE_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/devicecode",
@@ -44,8 +45,8 @@
   // from production, so it repeats the vars (a test keeps the two in sync). TOKEN_SECRET is set per Preview by the workflow.
   "previews": {
     "vars": {
-      "MICROSOFT_CLIENT_ID": "9e5f94bc-e8a4-4e73-b8be-63364c29d753",
-      "MICROSOFT_CLIENT_NAME": "Mozilla Thunderbird",
+      "MICROSOFT_CLIENT_ID": "14d82eec-204b-4c2f-b7e8-296a70dab67e",
+      "MICROSOFT_CLIENT_NAME": "Microsoft Graph Command Line Tools",
       "MICROSOFT_AUTHORIZE_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
       "MICROSOFT_TOKEN_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
       "MICROSOFT_DEVICE_CODE_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/devicecode",

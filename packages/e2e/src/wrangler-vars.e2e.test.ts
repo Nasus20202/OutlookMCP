@@ -19,10 +19,10 @@ describe('wrangler.jsonc', () => {
     expect(config.previews.vars).toEqual(config.vars);
   });
 
-  it('signs in with Thunderbird’s public Microsoft client, redirecting to localhost', () => {
+  it('signs in with Microsoft’s Graph Command Line Tools client, redirecting to localhost', () => {
     expect(config.vars).toMatchObject({
-      MICROSOFT_CLIENT_ID: '9e5f94bc-e8a4-4e73-b8be-63364c29d753',
-      MICROSOFT_CLIENT_NAME: 'Mozilla Thunderbird',
+      MICROSOFT_CLIENT_ID: '14d82eec-204b-4c2f-b7e8-296a70dab67e',
+      MICROSOFT_CLIENT_NAME: 'Microsoft Graph Command Line Tools',
       MICROSOFT_REDIRECT_URI: 'http://localhost',
     });
     expect(config.vars.MICROSOFT_SCOPES?.split(' ')).toContain('offline_access');

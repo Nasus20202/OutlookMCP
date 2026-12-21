@@ -5,8 +5,9 @@ An [MCP](https://modelcontextprotocol.io) server for Outlook mail and calendar, 
 Microsoft 365 work or school accounts and personal Outlook.com accounts. It is stateless: every request carries an
 encrypted token, and nothing is stored.
 
-Users sign in with **Thunderbird's public Microsoft app registration** (client id
-`9e5f94bc-e8a4-4e73-b8be-63364c29d753`), so no Azure app of your own is needed. The client, its endpoints, redirect
+Users sign in with **Microsoft's own "Microsoft Graph Command Line Tools" app** (client id
+`14d82eec-204b-4c2f-b7e8-296a70dab67e`), so no Azure app of your own is needed and organisations that block
+third-party apps (such as universities) still allow it. The client, its endpoints, redirect
 address and scopes are all `vars` in `wrangler.jsonc` (see [Configuration](#configuration)). That client is a desktop
 app: Microsoft only redirects it to `http://localhost`, and it has no secret. The server therefore offers two sign-ins that fit it:
 
@@ -16,9 +17,9 @@ app: Microsoft only redirects it to `http://localhost`, and it has no secret. Th
   `http://localhost/?code=…` (which does not load), and the user pastes that address back.
 
 Either way the server receives a Microsoft refresh token, seals it (AES-256-GCM) into its own token, and forgets it.
-Microsoft's consent screen names Mozilla Thunderbird. Some organisations block unverified or third-party apps; then
-an admin has to allow it, or you point the `MICROSOFT_*` vars at an app registration of your own (a public client with
-your redirect URI and device code flow enabled).
+Microsoft's consent screen names Microsoft Graph Command Line Tools. Some organisations restrict even first-party
+apps; then you point the `MICROSOFT_*` vars at an app registration of your own (a public client with your redirect
+URI and device code flow enabled).
 
 ## Connect an agent
 
@@ -69,8 +70,8 @@ not a var. None has a default in code: a missing or malformed one stops the Work
 | Variable                    | In `wrangler.jsonc`                                               | Meaning                                                                           |
 | --------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | `TOKEN_SECRET`              | secret                                                            | 32+ random characters (`openssl rand -hex 32`); seals every token. Keep it stable |
-| `MICROSOFT_CLIENT_ID`       | `9e5f94bc-e8a4-4e73-b8be-63364c29d753`                            | the public OAuth client users sign in with (Thunderbird's)                        |
-| `MICROSOFT_CLIENT_NAME`     | `Mozilla Thunderbird`                                             | the app name Microsoft's consent screen shows; the setup page repeats it          |
+| `MICROSOFT_CLIENT_ID`       | `14d82eec-204b-4c2f-b7e8-296a70dab67e`                            | the public OAuth client users sign in with (Microsoft Graph Command Line Tools)   |
+| `MICROSOFT_CLIENT_NAME`     | `Microsoft Graph Command Line Tools`                              | the app name Microsoft's consent screen shows; the setup page repeats it          |
 | `MICROSOFT_AUTHORIZE_URL`   | `https://login.microsoftonline.com/common/oauth2/v2.0/authorize`  | authorization endpoint (https); pick the tenant here                              |
 | `MICROSOFT_TOKEN_URL`       | `https://login.microsoftonline.com/common/oauth2/v2.0/token`      | token endpoint (https)                                                            |
 | `MICROSOFT_DEVICE_CODE_URL` | `https://login.microsoftonline.com/common/oauth2/v2.0/devicecode` | device code endpoint (https)                                                      |
@@ -93,7 +94,7 @@ Microsoft refresh token. Each request trades it for a Graph access token when a 
 | OAuth refresh token | 90 days, renewed at Microsoft on every refresh |
 
 The server cannot revoke a single token (rotating `TOKEN_SECRET` signs everyone out). A user revokes access by
-removing Mozilla Thunderbird from their Microsoft account's apps, which makes every token they hold stop working.
+removing Microsoft Graph Command Line Tools from their Microsoft account's apps, which makes every token they hold stop working.
 
 ### Logging
 
