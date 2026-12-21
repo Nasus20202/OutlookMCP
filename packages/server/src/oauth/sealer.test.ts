@@ -28,7 +28,8 @@ describe('Sealer', () => {
     const sealed = await sealer.seal('access', { token: 'x' });
     expect(await sealer.open('refresh', sealed, schema)).toBeUndefined();
     expect(await new Sealer(`${SECRET}!`).open('access', sealed, schema)).toBeUndefined();
-    expect(await sealer.open('access', `${sealed.slice(0, -2)}AA`, schema)).toBeUndefined();
+    const tampered = `${sealed.slice(0, -2)}${sealed.endsWith('AA') ? 'BB' : 'AA'}`;
+    expect(await sealer.open('access', tampered, schema)).toBeUndefined();
     expect(await sealer.open('access', 'om1.!!!', schema)).toBeUndefined();
     expect(await sealer.open('access', 'plain-graph-token', schema)).toBeUndefined();
   });
