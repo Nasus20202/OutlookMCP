@@ -10,8 +10,9 @@ export interface SignInRedirect {
 }
 
 /**
- * Reads the authorization code from the address Microsoft redirected to (`<redirectUri>/?code=…&state=…`). For a
- * loopback redirect the page fails to load, since nothing listens on the user's machine; the address bar still has it.
+ * Reads the authorization code from the address Microsoft redirected to (`<redirectUri>?code=…&state=…`). For a
+ * loopback or custom-scheme redirect the page fails to load, since nothing listens on the user's machine; the
+ * address bar still has it.
  */
 export function parseSignInRedirect(input: string, redirectUri: string): SignInRedirect {
   let url: URL;

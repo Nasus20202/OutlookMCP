@@ -83,7 +83,9 @@ test.describe('setup page', () => {
     const popup = page.waitForEvent('popup');
     await page.getByRole('button', { name: 'Open Microsoft sign-in ↗' }).click();
     await (await popup).close();
-    await page.getByLabel('Address after sign-in').fill('http://localhost/?code=abc&state=wrong');
+    await page
+      .getByLabel('Address after sign-in')
+      .fill('msauth://com.microsoft.office.outlook/fcg80qvoM1YMKJZibjBwQcDfOno%3D?code=abc&state=wrong');
     await page.getByRole('button', { name: 'Finish sign-in' }).click();
     await expect(page.getByRole('alert')).toContainText('belongs to another sign-in');
   });

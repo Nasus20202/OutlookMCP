@@ -24,7 +24,9 @@ describe('signing in on the setup page', () => {
     const url = new URL(authorizeUrl);
     expect(url.host).toBe('login.microsoftonline.com');
     expect(url.searchParams.get('client_id')).toBe('e2e-client');
-    expect(url.searchParams.get('redirect_uri')).toBe('http://localhost');
+    expect(url.searchParams.get('redirect_uri')).toBe(
+      'msauth://com.microsoft.office.outlook/fcg80qvoM1YMKJZibjBwQcDfOno%3D',
+    );
     expect(url.searchParams.get('code_challenge_method')).toBe('S256');
     expect(url.searchParams.get('scope')).toContain('https://graph.microsoft.com/Mail.ReadWrite');
   });

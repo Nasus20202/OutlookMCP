@@ -45,7 +45,7 @@ pnpm run deploy  # not `pnpm deploy`, which is a different built-in command
 - **One mailbox, the caller's.** Every Graph request goes through `GraphClient`, which refuses paths outside `/me`.
   Put caller-supplied ids into paths only through `seg()` (encoded, no dot segments) and validate id arguments with
   `itemId()`. Paging cursors are followed only through `fetchPage`, which checks they lead to the same kind of list.
-- **Public client, no secret, configured in wrangler.** The OAuth client (Microsoft Graph Command Line Tools), its endpoints, redirect URI
+- **Public client, no secret, configured in wrangler.** The OAuth client (Outlook Mobile), its endpoints, redirect URI
   and scopes are `MICROSOFT_*` vars in `wrangler.jsonc`, repeated under `previews.vars`, and read by `config.ts` with no
   defaults in code. Do not hard-code them anywhere: the server gets them as `config.microsoft`, the page from
   `/api/config`. Change them in both blocks (`wrangler-vars.e2e.test.ts` checks they match), then run `pnpm types`.

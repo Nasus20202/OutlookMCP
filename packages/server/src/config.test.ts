@@ -44,7 +44,7 @@ describe('loadConfig', () => {
     ['a token endpoint over http', { MICROSOFT_TOKEN_URL: 'http://login.example.com/token' }],
     ['an authorize endpoint that is not a URL', { MICROSOFT_AUTHORIZE_URL: 'login' }],
     ['a missing device code endpoint', { MICROSOFT_DEVICE_CODE_URL: undefined }],
-    ['a redirect that is not http(s)', { MICROSOFT_REDIRECT_URI: 'net.thunderbird://oauth2/callback' }],
+    ['a redirect that is not a URL', { MICROSOFT_REDIRECT_URI: 'not a url' }],
     ['no scopes', { MICROSOFT_SCOPES: '  ' }],
     ['an unknown log level', { LOG_LEVEL: 'loud' }],
   ])('rejects %s', (_name, change) => {
