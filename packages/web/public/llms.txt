@@ -1,0 +1,103 @@
+# Outlook MCP
+
+> An MCP (Model Context Protocol) server that lets an AI agent work with one user's Outlook mailbox and calendar (Microsoft 365 work or school accounts, and personal Outlook.com accounts) through Microsoft Graph: read and search mail, read attachments, write drafts, replies and forwards, send mail when asked, and read and manage calendar events. It is stateless and stores nothing.
+
+The user signs in to Microsoft with Thunderbird's public app registration, so Microsoft's consent screen names Mozilla Thunderbird. The server seals the resulting Microsoft refresh token into an encrypted token; only the server can open it.
+
+## Where things are
+
+These paths are relative to the server: the origin this file was served from. In the examples below, `<your-host>` stands for that origin.
+
+- `/mcp`: the MCP endpoint (Streamable HTTP). Connect the agent here.
+- `/api/tools`: the tool catalogue, as JSON. Each entry has a name, a description, the arguments, and `readOnly` and `destructive` flags. Read it before calling tools: the descriptions say which tool to call next and where each id comes from.
+- `/`: the setup page for people. It signs the user in to Microsoft and has config snippets for common agents.
+
+## How to proceed
+
+1. Connect with one of the two options below. Prefer OAuth (option A). If the user has a token from the setup page, do not ask for it in the chat. Ask the user to save it in a temporary file outside any git repository and to give you the path. Never open or print that file yourself: pass it to commands with shell substitution, such as `"$(cat PATH)"`, and delete the file afterwards.
+2. Call `get_profile` to check the connection and learn the user's address and time zone.
+3. Follow the tool descriptions. Prefer drafts (`create_draft`, `create_reply_draft`) and let the user review them; only call `send_draft`, `send_message`, `delete_*` or invite attendees when the user clearly asked for it.
+
+### Option A: OAuth (recommended)
+
+Use the config below with no headers. The client opens a consent page on the server, where the user signs in to Microsoft. Dynamic client registration is supported, and the client ID and secret can be left empty.
+
+Generic JSON config (Claude Code file `.mcp.json` is the same):
+
+```json
+{
+  "mcpServers": {
+    "outlook": {
+      "type": "http",
+      "url": "https://<your-host>/mcp"
+    }
+  }
+}
+```
+
+Claude Code command: `claude mcp add --transport http outlook https://<your-host>/mcp`. Then run `/mcp` in Claude Code and choose "Authenticate".
+
+OpenCode file (`opencode.json`):
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "outlook": {
+      "type": "remote",
+      "url": "https://<your-host>/mcp"
+    }
+  }
+}
+```
+
+OpenCode command: `opencode mcp auth outlook`. Run it after saving the file.
+
+Codex file (`~/.codex/config.toml`):
+
+```toml
+[mcp_servers.outlook]
+url = "https://<your-host>/mcp"
+```
+
+Codex command: `codex mcp add outlook --url https://<your-host>/mcp`. Codex detects OAuth and opens the sign-in.
+
+OAuth access tokens last 12 hours; refresh tokens last 90 days and are renewed at Microsoft each time they are used.
+
+### Option B: static header
+
+The user signs in on the setup page and gets a token. Send it as `Authorization: Bearer <your token>` (or `X-Outlook-Token: <your token>`).
+
+```json
+{
+  "mcpServers": {
+    "outlook": {
+      "type": "http",
+      "url": "https://<your-host>/mcp",
+      "headers": {
+        "Authorization": "Bearer <your token>"
+      }
+    }
+  }
+}
+```
+
+Claude Code command:
+
+```sh
+claude mcp add --transport http outlook https://<your-host>/mcp \
+  --header "Authorization: Bearer <your token>"
+```
+
+Codex command, reading the token from an environment variable:
+
+```sh
+export OUTLOOK_MCP_TOKEN=<your token>
+codex mcp add outlook --url https://<your-host>/mcp --bearer-token-env-var OUTLOOK_MCP_TOKEN
+```
+
+The token lasts up to 90 days. Treat it like a password: anyone who has it can read and send the user's mail through this server. The user revokes it by removing Mozilla Thunderbird's access in their Microsoft account.
+
+## Source
+
+- [Source code](https://github.com/Nasus20202/OutlookMCP): the repository, with a README for the project.

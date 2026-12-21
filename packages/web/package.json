@@ -1,0 +1,23 @@
+{
+  "name": "@outlook-mcp/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "svelte-check --tsconfig ./tsconfig.json"
+  },
+  "dependencies": {
+    "@outlook-mcp/shared": "workspace:*",
+    "svelte": "5.61.1"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "7.3.3",
+    "@tailwindcss/vite": "4.3.5",
+    "@tsconfig/svelte": "5.0.9",
+    "svelte-check": "4.8.1",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.4"
+  }
+}
