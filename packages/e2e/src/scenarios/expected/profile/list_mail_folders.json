@@ -1,0 +1,22 @@
+{
+  "folders": [
+    {
+      "id": "inbox",
+      "name": "inbox",
+      "unread": 1,
+      "total": 2
+    },
+    {
+      "id": "drafts",
+      "name": "drafts",
+      "unread": 0,
+      "total": 0
+    },
+    {
+      "id": "sentitems",
+      "name": "sentitems",
+      "unread": 0,
+      "total": 0
+    }
+  ]
+}

@@ -12,6 +12,8 @@ export default defineConfig(
     '**/.wrangler/',
     '**/node_modules/',
     '**/coverage/',
+    // Mock server sources run in Docker via tsx, outside the project's tsconfig.
+    'packages/e2e/src/microsoft/server/',
     'packages/server/worker-configuration.d.ts',
   ]),
 

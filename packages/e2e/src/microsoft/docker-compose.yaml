@@ -1,0 +1,26 @@
+# A mock Microsoft identity platform and Graph API for the scenario tests. A plain Node.js HTTP
+# server (server/) that implements the OAuth token flows and the Graph /me endpoints the tools
+# use. docker.ts builds the image from the Dockerfile and starts it as a fresh compose project
+# per run, publishing it on a loopback port.
+services:
+  graph:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    labels:
+      outlook-mcp-e2e: '1'
+    ports:
+      - '127.0.0.1::8080'
+    environment:
+      PORT: '8080'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          'fetch("http://127.0.0.1:8080/").then(r=>process.exit(0)).catch(()=>process.exit(1))',
+        ]
+      interval: 1s
+      timeout: 3s
+      retries: 30

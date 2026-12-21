@@ -1,0 +1,15 @@
+{
+  "messages": [
+    {
+      "id": "AAMk-msg-report",
+      "subject": "Quarterly report",
+      "from": "bob@contoso.com",
+      "to": ["alice@contoso.com"],
+      "received": "2025-03-04T09:00:00Z",
+      "unread": true,
+      "attachments": true,
+      "importance": "high",
+      "preview": "Hi,\n\nthe numbers for Q1 are attached.\n\nBob"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "name": "Alice Example",
+  "email": "alice@contoso.com",
+  "time_zone": "UTC",
+  "language": "en-US",
+  "automatic_replies": "disabled"
+}
