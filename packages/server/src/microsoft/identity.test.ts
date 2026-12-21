@@ -1,8 +1,14 @@
-import { GRAPH_SCOPES, LOOPBACK_REDIRECT } from '@outlook-mcp/shared';
 import { describe, expect, it } from 'vitest';
 
 import { createLogger } from '../logger.ts';
-import { fakeMicrosoft, MS_ACCESS, MS_REFRESH, type Responder, tokenReply } from '../test-utils.ts';
+import {
+  fakeMicrosoft,
+  MS_ACCESS,
+  MS_REFRESH,
+  type Responder,
+  TEST_CLIENT,
+  tokenReply,
+} from '../test-utils.ts';
 import { IdentityError, TransportError } from './errors.ts';
 import { MicrosoftIdentity } from './identity.ts';
 
@@ -12,8 +18,7 @@ function setup(login: Responder = () => tokenReply(), fetchImpl?: typeof fetch) 
   const identity = new MicrosoftIdentity({
     fetch: fetchImpl ?? microsoft.fetch,
     logger: createLogger('debug', (_l, line) => logs.push(line)),
-    tenant: 'common',
-    clientId: 'client-1',
+    client: { ...TEST_CLIENT, clientId: 'client-1' },
   });
   return { identity, calls: microsoft.calls, logs };
 }
@@ -23,6 +28,18 @@ const aadError = (error: string, description: string, status = 400) =>
   Response.json({ error, error_description: description }, { status });
 
 describe('MicrosoftIdentity', () => {
+  it('keeps query parameters the configured authorize URL already has', () => {
+    const identity = new MicrosoftIdentity({
+      fetch,
+      logger: createLogger('error'),
+      client: { ...TEST_CLIENT, authorizeUrl: 'https://login.example.com/authorize?p=b2c' },
+    });
+    const url = new URL(identity.authorizeUrl('c', 's'));
+    expect(url.host).toBe('login.example.com');
+    expect(url.searchParams.get('p')).toBe('b2c');
+    expect(url.searchParams.get('state')).toBe('s');
+  });
+
   it('builds the authorize URL for the loopback redirect, with PKCE and every scope', () => {
     const url = new URL(setup().identity.authorizeUrl('challenge', 'state-1'));
     expect(`${url.origin}${url.pathname}`).toBe(
@@ -31,11 +48,11 @@ describe('MicrosoftIdentity', () => {
     expect(Object.fromEntries(url.searchParams)).toMatchObject({
       client_id: 'client-1',
       response_type: 'code',
-      redirect_uri: LOOPBACK_REDIRECT,
+      redirect_uri: TEST_CLIENT.redirectUri,
       code_challenge: 'challenge',
       code_challenge_method: 'S256',
       state: 'state-1',
-      scope: GRAPH_SCOPES.join(' '),
+      scope: TEST_CLIENT.scopes.join(' '),
     });
   });
 
@@ -54,7 +71,10 @@ describe('MicrosoftIdentity', () => {
       interval: 5,
     });
     expect(calls[0]?.url.pathname).toBe('/common/oauth2/v2.0/devicecode');
-    expect(fields(calls[0]?.body)).toMatchObject({ client_id: 'client-1', scope: GRAPH_SCOPES.join(' ') });
+    expect(fields(calls[0]?.body)).toMatchObject({
+      client_id: 'client-1',
+      scope: TEST_CLIENT.scopes.join(' '),
+    });
   });
 
   it('rejects a device-code answer it cannot read', async () => {
@@ -98,7 +118,7 @@ describe('MicrosoftIdentity', () => {
       grant_type: 'authorization_code',
       code: 'the-code',
       code_verifier: 'the-verifier',
-      redirect_uri: LOOPBACK_REDIRECT,
+      redirect_uri: TEST_CLIENT.redirectUri,
     });
   });
 

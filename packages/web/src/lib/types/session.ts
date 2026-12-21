@@ -1,4 +1,4 @@
-import type { Account } from '@outlook-mcp/shared';
+import type { Account, ConfigResponse } from '@outlook-mcp/shared';
 
 // State shared by the page's steps.
 export interface Session {
@@ -6,4 +6,6 @@ export interface Session {
   token: string;
   /** Whose mailbox the token opens. */
   account: Account | undefined;
+  /** The server's sign-in settings; undefined until loaded. */
+  config: ConfigResponse | undefined;
 }

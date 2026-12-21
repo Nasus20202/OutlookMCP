@@ -1,8 +1,10 @@
 // Request and response bodies of the HTTP API used by the web UI.
 
 export interface ConfigResponse {
-  /** The Microsoft tenant users sign in to (`common` for any account). */
-  tenant: string;
+  /** The name Microsoft's consent screen shows for the app users sign in with. */
+  clientName: string;
+  /** Where Microsoft sends the browser after a browser sign-in: the address the user pastes back. */
+  redirectUri: string;
 }
 
 export interface SchemaProperty {

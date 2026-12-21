@@ -13,7 +13,7 @@ export default defineConfig({
         '**/*test-utils.ts',
         '**/types/**',
         '**/server/src/worker.ts',
-        '**/web/src/lib/*.svelte.ts',
+        '**/web/src/lib/router.svelte.ts',
       ],
       reporter: ['text-summary', 'text'],
       thresholds: { lines: 100, functions: 100, branches: 100, statements: 100 },

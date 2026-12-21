@@ -77,9 +77,9 @@
     </details>
     <p class="alert alert-note mt-5">
       🔒 The token is encrypted by this server and carries your Microsoft sign-in: treat it like a password.
-      It lasts up to 90 days. To revoke it, remove Mozilla Thunderbird’s access in your Microsoft account (<em>
-        Privacy → Apps and services
-      </em>, or <em>My Apps</em> for work accounts), or sign out everywhere.
+      It lasts up to 90 days. To revoke it, remove {session.config?.clientName ?? 'the app'}’s access in your
+      Microsoft account (<em> Privacy → Apps and services </em>, or <em>My Apps</em> for work accounts), or sign
+      out everywhere.
     </p>
   </section>
 </div>

@@ -45,9 +45,12 @@ pnpm run deploy  # not `pnpm deploy`, which is a different built-in command
 - **One mailbox, the caller's.** Every Graph request goes through `GraphClient`, which refuses paths outside `/me`.
   Put caller-supplied ids into paths only through `seg()` (encoded, no dot segments) and validate id arguments with
   `itemId()`. Paging cursors are followed only through `fetchPage`, which checks they lead to the same kind of list.
-- **Public client, no secret.** The default client is Thunderbird's (`THUNDERBIRD_CLIENT_ID`). It may only redirect to
-  `http://localhost`, which is why the browser sign-in ends with the user pasting that address. PKCE (S256) is always
-  used, and the state is checked against the sealed handle.
+- **Public client, no secret, configured in wrangler.** The OAuth client (Thunderbird's), its endpoints, redirect URI
+  and scopes are `MICROSOFT_*` vars in `wrangler.jsonc`, repeated under `previews.vars`, and read by `config.ts` with no
+  defaults in code. Do not hard-code them anywhere: the server gets them as `config.microsoft`, the page from
+  `/api/config`. Change them in both blocks (`wrangler-vars.e2e.test.ts` checks they match), then run `pnpm types`.
+  The client may only redirect to a loopback address, which is why the browser sign-in ends with the user pasting it.
+  PKCE (S256) is always used, and the state is checked against the sealed handle.
 - **Never log or return secrets.** Microsoft access and refresh tokens, codes, sealed values, device codes and the PKCE
   verifier must not appear in logs, errors or responses. Neither may personal data: addresses, names, subjects,
   bodies, search terms, ids. Graph calls are logged by method, `shapeOf(path)` (ids replaced) and status. Users are

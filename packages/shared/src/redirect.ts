@@ -10,15 +10,15 @@ export interface SignInRedirect {
 }
 
 /**
- * Reads the authorization code from the address Microsoft redirected to (`http://localhost/?code=…&state=…`).
- * The page itself fails to load, since nothing listens on the user's machine; the address bar still has it.
+ * Reads the authorization code from the address Microsoft redirected to (`<redirectUri>/?code=…&state=…`). For a
+ * loopback redirect the page fails to load, since nothing listens on the user's machine; the address bar still has it.
  */
-export function parseSignInRedirect(input: string): SignInRedirect {
+export function parseSignInRedirect(input: string, redirectUri: string): SignInRedirect {
   let url: URL;
   try {
     url = new URL(input.trim());
   } catch {
-    throw new RedirectError('Paste the whole address from the browser, starting with http://localhost.');
+    throw new RedirectError(`Paste the whole address from the browser, starting with ${redirectUri}.`);
   }
   const params = new URLSearchParams(url.search || url.hash.replace(/^#/, ''));
   const error = params.get('error');
