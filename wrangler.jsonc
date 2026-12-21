@@ -27,13 +27,15 @@
   // to a loopback address or its own custom scheme, which the user pastes back.
   "vars": {
     // Microsoft Office (d3590ed6-...): preauthorized for mail, calendar and contacts write, and allowed on tenants
-    // that require admin approval for third-party apps. Its redirect is Microsoft's nativeclient page.
+    // that require admin approval for third-party apps. Its redirect is Microsoft's nativeclient page. Ask only for
+    // scopes it is preauthorized for (User.ReadBasic.All, not User.Read; Contacts.ReadWrite, not Contacts.Read; no
+    // MailboxSettings.Read), or Microsoft answers AADSTS65002.
     "MICROSOFT_OUTLOOK_CLIENT_ID": "d3590ed6-52b3-4102-aeff-aad2292ab01c",
     "MICROSOFT_OUTLOOK_AUTHORIZE_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
     "MICROSOFT_OUTLOOK_TOKEN_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
     "MICROSOFT_OUTLOOK_DEVICE_CODE_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/devicecode",
     "MICROSOFT_OUTLOOK_REDIRECT_URI": "https://login.microsoftonline.com/common/oauth2/nativeclient",
-    "MICROSOFT_OUTLOOK_SCOPES": "offline_access https://graph.microsoft.com/User.Read https://graph.microsoft.com/Mail.ReadWrite https://graph.microsoft.com/Mail.Send https://graph.microsoft.com/Calendars.ReadWrite https://graph.microsoft.com/Contacts.Read https://graph.microsoft.com/MailboxSettings.Read",
+    "MICROSOFT_OUTLOOK_SCOPES": "offline_access https://graph.microsoft.com/User.ReadBasic.All https://graph.microsoft.com/Mail.ReadWrite https://graph.microsoft.com/Mail.Send https://graph.microsoft.com/Calendars.ReadWrite https://graph.microsoft.com/Contacts.ReadWrite",
     // Mozilla Thunderbird (9e5f94bc-...): full Graph scopes, and works with personal accounts; some organisations
     // block third-party apps. Its redirect is a loopback address.
     "MICROSOFT_THUNDERBIRD_CLIENT_ID": "9e5f94bc-e8a4-4e73-b8be-63364c29d753",
@@ -58,7 +60,7 @@
       "MICROSOFT_OUTLOOK_TOKEN_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
       "MICROSOFT_OUTLOOK_DEVICE_CODE_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/devicecode",
       "MICROSOFT_OUTLOOK_REDIRECT_URI": "https://login.microsoftonline.com/common/oauth2/nativeclient",
-      "MICROSOFT_OUTLOOK_SCOPES": "offline_access https://graph.microsoft.com/User.Read https://graph.microsoft.com/Mail.ReadWrite https://graph.microsoft.com/Mail.Send https://graph.microsoft.com/Calendars.ReadWrite https://graph.microsoft.com/Contacts.Read https://graph.microsoft.com/MailboxSettings.Read",
+      "MICROSOFT_OUTLOOK_SCOPES": "offline_access https://graph.microsoft.com/User.ReadBasic.All https://graph.microsoft.com/Mail.ReadWrite https://graph.microsoft.com/Mail.Send https://graph.microsoft.com/Calendars.ReadWrite https://graph.microsoft.com/Contacts.ReadWrite",
       "MICROSOFT_THUNDERBIRD_CLIENT_ID": "9e5f94bc-e8a4-4e73-b8be-63364c29d753",
       "MICROSOFT_THUNDERBIRD_AUTHORIZE_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
       "MICROSOFT_THUNDERBIRD_TOKEN_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
