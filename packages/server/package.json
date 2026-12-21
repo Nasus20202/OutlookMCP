@@ -1,0 +1,16 @@
+{
+  "name": "@outlook-mcp/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "cd ../.. && wrangler dev --local",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "@outlook-mcp/shared": "workspace:*",
+    "hono": "5.0.3",
+    "zod": "4.6.7"
+  }
+}
