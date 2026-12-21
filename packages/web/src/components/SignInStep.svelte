@@ -21,6 +21,10 @@
   let device = $state<DeviceStartResponse>();
   /** Bumped to stop a device wait that is no longer wanted. */
   let attempt = 0;
+  let notice = $state('');
+  /** True for one poll interval after a manual check, so clicks cannot exceed Microsoft's rate limit. */
+  let cooldown = $state(false);
+  let cooldownTimer: ReturnType<typeof setTimeout> | undefined;
 
   let redirectHandle = $state('');
   let pasted = $state('');
@@ -43,6 +47,7 @@
 
   async function startDevice() {
     error = '';
+    notice = '';
     busy = true;
     const mine = ++attempt;
     try {
@@ -54,14 +59,44 @@
         poll: pollDeviceSignIn,
         cancelled: () => mine !== attempt,
       });
-      if (result) finish(result);
+      if (result) {
+        finish(result);
+        device = undefined;
+      }
+    } catch (e) {
+      // Keep the code on screen so the user can retry with "Finish sign-in" (e.g. after a throttled check).
+      if (mine === attempt) error = message(e);
+    } finally {
+      if (mine === attempt) busy = false;
+    }
+  }
+
+  /**
+   * Checks once whether the code has been approved, instead of waiting for the next automatic check. Stops the
+   * automatic wait first, so a click never adds a poll on top of it.
+   */
+  async function finishDevice() {
+    if (!device || cooldown) return;
+    error = '';
+    notice = '';
+    busy = true;
+    const mine = ++attempt;
+    try {
+      const outcome = await pollDeviceSignIn(device.handle);
+      if (outcome.status === 'done') {
+        finish(outcome);
+        device = undefined;
+      } else {
+        notice = 'Not approved yet. Finish signing in at Microsoft, then press “Finish sign-in” again.';
+        // One poll per interval, the same spacing Microsoft asks for automatic polls.
+        cooldown = true;
+        clearTimeout(cooldownTimer);
+        cooldownTimer = setTimeout(() => (cooldown = false), Math.max(1, device.interval) * 1000);
+      }
     } catch (e) {
       if (mine === attempt) error = message(e);
     } finally {
-      if (mine === attempt) {
-        busy = false;
-        device = undefined;
-      }
+      if (mine === attempt) busy = false;
     }
   }
 
@@ -93,20 +128,26 @@
 
   function choose(next: Tab) {
     attempt++;
+    clearTimeout(cooldownTimer);
+    cooldown = false;
     busy = false;
     device = undefined;
     error = '';
+    notice = '';
     tab = next;
   }
 
   function pick(id: Provider) {
     chooseProvider(id);
     attempt++;
+    clearTimeout(cooldownTimer);
+    cooldown = false;
     busy = false;
     device = undefined;
     redirectHandle = '';
     pasted = '';
     error = '';
+    notice = '';
   }
 </script>
 
@@ -178,7 +219,11 @@
         </li>
         <li>Sign in and allow access. This page notices by itself when you are done.</li>
       </ol>
-      <p class="muted text-sm" aria-live="polite">Waiting for you to finish signing in…</p>
+      {#if busy}
+        <p class="muted text-sm" aria-live="polite">Waiting for you to finish signing in…</p>
+      {/if}
+      <button class="btn btn-secondary" onclick={finishDevice} disabled={cooldown}> Finish sign-in </button>
+      {#if notice}<p class="alert alert-note">{notice}</p>{/if}
     {:else}
       <p class="muted">
         You get a short code to enter at microsoft.com. Works on any device, even another phone or computer.

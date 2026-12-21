@@ -100,6 +100,24 @@ test.describe('setup page', () => {
     await expect(page.getByText(`✓ Signed in as ${BOB.name}`)).toBeVisible({ timeout: 10_000 });
   });
 
+  test('device-code sign-in: “Finish sign-in” checks right away, and says when not approved yet', async ({
+    page,
+    stack,
+  }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Get a sign-in code' }).click();
+    const code = (await page.getByLabel('Sign-in code').textContent())?.trim() ?? '';
+    // Before approval the button answers at once that it is not done yet.
+    await page.getByRole('button', { name: 'Finish sign-in' }).click();
+    await expect(page.getByText('Not approved yet')).toBeVisible();
+    // The button waits one poll interval before it can be pressed again.
+    await expect(page.getByRole('button', { name: 'Finish sign-in' })).toBeDisabled();
+    stack.microsoft.approveDevice(code, BOB);
+    await expect(page.getByRole('button', { name: 'Finish sign-in' })).toBeEnabled({ timeout: 5_000 });
+    await page.getByRole('button', { name: 'Finish sign-in' }).click();
+    await expect(page.getByText(`✓ Signed in as ${BOB.name}`)).toBeVisible({ timeout: 10_000 });
+  });
+
   test('explains a pasted address that is not from the sign-in', async ({ page }) => {
     await page.goto('/');
     await page
