@@ -1,0 +1,27 @@
+/** Identifies an MCP tool. These are the names agents see. */
+export const ToolName = {
+  GetProfile: 'get_profile',
+  ListMailFolders: 'list_mail_folders',
+  ListMessages: 'list_messages',
+  GetMessage: 'get_message',
+  ReadAttachment: 'read_attachment',
+  CreateDraft: 'create_draft',
+  CreateReplyDraft: 'create_reply_draft',
+  CreateForwardDraft: 'create_forward_draft',
+  UpdateDraft: 'update_draft',
+  SendDraft: 'send_draft',
+  SendMessage: 'send_message',
+  UpdateMessage: 'update_message',
+  MoveMessage: 'move_message',
+  DeleteMessage: 'delete_message',
+  ListCalendars: 'list_calendars',
+  ListEvents: 'list_events',
+  GetEvent: 'get_event',
+  CreateEvent: 'create_event',
+  UpdateEvent: 'update_event',
+  DeleteEvent: 'delete_event',
+  RespondToEvent: 'respond_to_event',
+  GetSchedule: 'get_schedule',
+  ListContacts: 'list_contacts',
+} as const;
+export type ToolName = (typeof ToolName)[keyof typeof ToolName];
