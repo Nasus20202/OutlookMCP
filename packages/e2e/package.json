@@ -1,0 +1,19 @@
+{
+  "name": "@outlook-mcp/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:browser": "playwright test",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "miniflare": "5.20261216.0"
+  },
+  "dependencies": {
+    "@outlook-mcp/shared": "workspace:*"
+  }
+}
