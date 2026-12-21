@@ -152,15 +152,16 @@
       </li>
       <li>Sign in and allow access.</li>
       <li>
-        Microsoft then sends you to an address starting with <code>{redirectUri}/?code=</code>, which may not
-        load: that is expected. Copy the whole address from the address bar and paste it below.
+        Microsoft then sends you to an address starting with <code>{redirectUri}</code> and
+        <code>?code=</code>, which may not load: that is expected. Copy the whole address from the address bar
+        and paste it below.
       </li>
     </ol>
     <form class="space-y-3" onsubmit={finishBrowser}>
       <textarea
         rows="3"
         class="input"
-        placeholder={`${redirectUri}/?code=…`}
+        placeholder={`${redirectUri}?code=…`}
         spellcheck="false"
         aria-label="Address after sign-in"
         bind:value={pasted}></textarea>

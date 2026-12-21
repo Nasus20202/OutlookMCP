@@ -7,11 +7,11 @@ export const TOKEN_SECRET = 'e2e-token-secret-that-is-long-enough-0123456789';
 /** The sign-in settings, as wrangler.jsonc has them (a test checks), with a client id of the tests' own. */
 export const MicrosoftVars = {
   MICROSOFT_CLIENT_ID: 'e2e-client',
-  MICROSOFT_CLIENT_NAME: 'Microsoft Graph Command Line Tools',
+  MICROSOFT_CLIENT_NAME: 'Outlook',
   MICROSOFT_AUTHORIZE_URL: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
   MICROSOFT_TOKEN_URL: 'https://login.microsoftonline.com/common/oauth2/v2.0/token',
   MICROSOFT_DEVICE_CODE_URL: 'https://login.microsoftonline.com/common/oauth2/v2.0/devicecode',
-  MICROSOFT_REDIRECT_URI: 'http://localhost',
+  MICROSOFT_REDIRECT_URI: 'msauth://com.microsoft.office.outlook/fcg80qvoM1YMKJZibjBwQcDfOno%3D',
   MICROSOFT_SCOPES:
     'offline_access https://graph.microsoft.com/User.Read https://graph.microsoft.com/Mail.ReadWrite ' +
     'https://graph.microsoft.com/Mail.Send https://graph.microsoft.com/Calendars.ReadWrite ' +

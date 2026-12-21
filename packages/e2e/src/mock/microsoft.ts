@@ -179,7 +179,9 @@ export class MockMicrosoft {
       challenge: url.searchParams.get('code_challenge') ?? '',
       redirect: url.searchParams.get('redirect_uri') ?? '',
     });
-    return `${url.searchParams.get('redirect_uri')}/?code=${code}&state=${url.searchParams.get('state')}&session_state=x`;
+    const redirect = url.searchParams.get('redirect_uri') ?? '';
+    const sep = redirect.includes('?') ? '&' : '?';
+    return `${redirect}${sep}code=${code}&state=${url.searchParams.get('state')}&session_state=x`;
   }
 
   /** The user enters the device code shown to them and signs in. */

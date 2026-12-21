@@ -14,7 +14,8 @@ const envSchema = z.object({
   MICROSOFT_AUTHORIZE_URL: httpsUrl,
   MICROSOFT_TOKEN_URL: httpsUrl,
   MICROSOFT_DEVICE_CODE_URL: httpsUrl,
-  MICROSOFT_REDIRECT_URI: z.url({ protocol: /^https?$/ }),
+  // A loopback http(s) address, or a custom scheme such as msauth:// for a mobile client.
+  MICROSOFT_REDIRECT_URI: z.url(),
   MICROSOFT_SCOPES: z
     .string()
     .transform((scopes) => scopes.split(/\s+/).filter(Boolean))
@@ -32,7 +33,7 @@ export interface MicrosoftClient {
   authorizeUrl: string;
   tokenUrl: string;
   deviceCodeUrl: string;
-  /** Where Microsoft sends the browser after a sign-in; for a desktop client, a loopback address nothing listens on. */
+  /** Where Microsoft sends the browser after a sign-in: a loopback address or a custom scheme nothing listens on. */
   redirectUri: string;
   scopes: readonly string[];
 }

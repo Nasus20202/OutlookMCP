@@ -19,11 +19,11 @@ describe('wrangler.jsonc', () => {
     expect(config.previews.vars).toEqual(config.vars);
   });
 
-  it('signs in with Microsoft’s Graph Command Line Tools client, redirecting to localhost', () => {
+  it('signs in with Microsoft’s Outlook Mobile client, redirecting to its msauth scheme', () => {
     expect(config.vars).toMatchObject({
-      MICROSOFT_CLIENT_ID: '14d82eec-204b-4c2f-b7e8-296a70dab67e',
-      MICROSOFT_CLIENT_NAME: 'Microsoft Graph Command Line Tools',
-      MICROSOFT_REDIRECT_URI: 'http://localhost',
+      MICROSOFT_CLIENT_ID: '27922004-5251-4030-b22d-91ecd9a37ea4',
+      MICROSOFT_CLIENT_NAME: 'Outlook',
+      MICROSOFT_REDIRECT_URI: 'msauth://com.microsoft.office.outlook/fcg80qvoM1YMKJZibjBwQcDfOno%3D',
     });
     expect(config.vars.MICROSOFT_SCOPES?.split(' ')).toContain('offline_access');
   });

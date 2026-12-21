@@ -23,16 +23,17 @@
   },
   // TOKEN_SECRET is a secret (`wrangler secret put TOKEN_SECRET`), not a var.
   "vars": {
-    // The public OAuth client users sign in with: Microsoft's own "Microsoft Graph Command Line Tools" app
-    // (14d82eec-204b-4c2f-b7e8-296a70dab67e). It is a first-party app, so tenants that block third-party apps
-    // (such as universities) still allow it; Thunderbird's client is refused as needing admin approval.
-    // It is a public client with no secret; Microsoft only redirects it to a loopback address, which the user pastes back.
-    "MICROSOFT_CLIENT_ID": "14d82eec-204b-4c2f-b7e8-296a70dab67e",
-    "MICROSOFT_CLIENT_NAME": "Microsoft Graph Command Line Tools",
+    // The public OAuth client users sign in with: Microsoft's own Outlook Mobile app
+    // (27922004-5251-4030-b22d-91ecd9a37ea4), whose Android package and signing hash give the redirect URI
+    // msauth://com.microsoft.office.outlook/fcg80qvoM1YMKJZibjBwQcDfOno%3D. It is a first-party app, so tenants
+    // that require admin approval for third-party apps (such as universities) allow it. It is a public client with
+    // no secret; Microsoft redirects to that custom scheme, which nothing listens on, so the user pastes the address back.
+    "MICROSOFT_CLIENT_ID": "27922004-5251-4030-b22d-91ecd9a37ea4",
+    "MICROSOFT_CLIENT_NAME": "Outlook",
     "MICROSOFT_AUTHORIZE_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
     "MICROSOFT_TOKEN_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
     "MICROSOFT_DEVICE_CODE_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/devicecode",
-    "MICROSOFT_REDIRECT_URI": "http://localhost",
+    "MICROSOFT_REDIRECT_URI": "msauth://com.microsoft.office.outlook/fcg80qvoM1YMKJZibjBwQcDfOno%3D",
     // Delegated Microsoft Graph permissions, space-separated. offline_access is what yields a refresh token.
     "MICROSOFT_SCOPES": "offline_access https://graph.microsoft.com/User.Read https://graph.microsoft.com/Mail.ReadWrite https://graph.microsoft.com/Mail.Send https://graph.microsoft.com/Calendars.ReadWrite https://graph.microsoft.com/Contacts.Read https://graph.microsoft.com/MailboxSettings.Read",
     "LOG_LEVEL": "info",
@@ -45,12 +46,12 @@
   // from production, so it repeats the vars (a test keeps the two in sync). TOKEN_SECRET is set per Preview by the workflow.
   "previews": {
     "vars": {
-      "MICROSOFT_CLIENT_ID": "14d82eec-204b-4c2f-b7e8-296a70dab67e",
-      "MICROSOFT_CLIENT_NAME": "Microsoft Graph Command Line Tools",
+      "MICROSOFT_CLIENT_ID": "27922004-5251-4030-b22d-91ecd9a37ea4",
+      "MICROSOFT_CLIENT_NAME": "Outlook",
       "MICROSOFT_AUTHORIZE_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
       "MICROSOFT_TOKEN_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
       "MICROSOFT_DEVICE_CODE_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/devicecode",
-      "MICROSOFT_REDIRECT_URI": "http://localhost",
+      "MICROSOFT_REDIRECT_URI": "msauth://com.microsoft.office.outlook/fcg80qvoM1YMKJZibjBwQcDfOno%3D",
       "MICROSOFT_SCOPES": "offline_access https://graph.microsoft.com/User.Read https://graph.microsoft.com/Mail.ReadWrite https://graph.microsoft.com/Mail.Send https://graph.microsoft.com/Calendars.ReadWrite https://graph.microsoft.com/Contacts.Read https://graph.microsoft.com/MailboxSettings.Read",
       "LOG_LEVEL": "info",
     },
