@@ -4,4 +4,4 @@ dist
 pnpm-lock.yaml
 packages/server/worker-configuration.d.ts
 coverage
-*.mjs
+packages/e2e/src/microsoft/server/

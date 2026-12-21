@@ -1,7 +1,8 @@
-// Response formatting helpers for the mock Microsoft Graph server.
-import { addr, textOf, nextIdValue } from './state.mjs';
+/** Response formatting helpers for the mock Microsoft Graph server. */
+import { addr, textOf, nextIdValue } from './state.ts';
+import type { CalendarEvent, Mailbox, Message, MockUser } from './types.ts';
 
-export function message(m) {
+export function formatMessage(m: Message) {
   return {
     id: m.id,
     subject: m.subject,
@@ -21,7 +22,7 @@ export function message(m) {
   };
 }
 
-export function event(e, user) {
+export function formatEvent(e: CalendarEvent, user: MockUser) {
   return {
     id: e.id,
     subject: e.subject,
@@ -36,8 +37,8 @@ export function event(e, user) {
   };
 }
 
-export function draft(mailbox, fields) {
-  const d = {
+export function createDraft(mailbox: Mailbox, fields: Partial<Message>): Message {
+  const d: Message = {
     id: `AAMk-draft-${nextIdValue()}`,
     folder: 'drafts',
     subject: '',

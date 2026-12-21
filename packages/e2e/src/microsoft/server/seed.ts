@@ -1,5 +1,7 @@
-// Seed data for the mock Microsoft Graph server.
-export function seed(user) {
+/** Seed data for the mock Microsoft Graph server. */
+import type { Mailbox, MockUser } from './types.ts';
+
+export function seed(user: MockUser): Mailbox {
   return {
     messages: [
       {

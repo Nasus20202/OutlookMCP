@@ -1,4 +1,4 @@
-// OAuth login endpoints for the mock Microsoft identity platform.
+/** OAuth login endpoints for the mock Microsoft identity platform. */
 import { createHash, randomBytes } from 'node:crypto';
 import {
   USERS,
@@ -8,12 +8,12 @@ import {
   refresh,
   codes,
   devices,
-  mailboxes,
   resetState,
-} from './state.mjs';
-import { seed } from './seed.mjs';
+} from './state.ts';
+import { seed } from './seed.ts';
+import type { MockUser } from './types.ts';
 
-function tokens(user) {
+function tokens(user: MockUser): Response {
   const at = token('at');
   const rt = token('rt');
   access.set(at, user);
@@ -26,7 +26,10 @@ function tokens(user) {
   });
 }
 
-export async function handleLogin(url, form) {
+export async function handleLogin(
+  url: URL,
+  form: Record<string, string>,
+): Promise<Response> {
   // Test-only shortcut: reset all state between scenario files.
   if (url.pathname.endsWith('/scenario-reset')) {
     resetState(seed);
@@ -36,6 +39,7 @@ export async function handleLogin(url, form) {
   if (url.pathname.endsWith('/scenario-token')) {
     const email = form.email ?? 'alice@contoso.com';
     const user = USERS.find((u) => u.email === email) ?? USERS[0];
+    if (!user) throw new Error('No users configured');
     return tokens(user);
   }
   if (url.pathname.endsWith('/devicecode')) {
