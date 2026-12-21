@@ -14,6 +14,7 @@ import * as z from 'zod/v4';
 import { limitBody } from '../http/body-limit.ts';
 import type { AppEnv } from '../http/context.ts';
 import type { Logger } from '../logger.ts';
+import { GraphError } from '../microsoft/errors.ts';
 import { GraphClient } from '../microsoft/graph.ts';
 import type { MicrosoftIdentity, TokenSet } from '../microsoft/identity.ts';
 import { pkceChallenge, toBase64Url } from '../oauth/encoding.ts';
@@ -54,6 +55,29 @@ export interface SignInDeps {
   logger: Logger;
 }
 
+/**
+ * Whose account the sign-in is for, from the access token's own claims (`name`, `upn`/`unique_name`/`preferred_username`).
+ * Used only when Graph cannot be asked (it throttles Workers' shared addresses); it is display information, and the
+ * token came straight from Microsoft over TLS.
+ */
+export function claimsAccount(accessToken: string): Account {
+  const payload = accessToken.split('.')[1];
+  if (!payload) return { name: '', email: '' };
+  try {
+    const claims = JSON.parse(atob(payload.replaceAll('-', '+').replaceAll('_', '/'))) as Record<
+      string,
+      unknown
+    >;
+    const email = [claims.upn, claims.unique_name, claims.preferred_username].find(
+      (v): v is string => typeof v === 'string' && v !== '',
+    );
+    const name = typeof claims.name === 'string' && claims.name !== '' ? claims.name : (email ?? '');
+    return { name, email: email ?? '' };
+  } catch {
+    return { name: '', email: '' };
+  }
+}
+
 /** Turns a finished Microsoft sign-in into the token an agent sends, after reading whose account it is. */
 export async function completeSignIn(
   deps: SignInDeps,
@@ -65,9 +89,17 @@ export async function completeSignIn(
     logger: deps.logger,
     token: () => Promise.resolve(tokens.accessToken),
   });
-  const me = profile.parse(await graph.get('/me', { $select: 'displayName,mail,userPrincipalName' }));
-  const email = me.mail ?? me.userPrincipalName ?? '';
-  const account: Account = { name: me.displayName ?? email, email };
+  let account: Account;
+  try {
+    const me = profile.parse(await graph.get('/me', { $select: 'displayName,mail,userPrincipalName' }));
+    const email = me.mail ?? me.userPrincipalName ?? '';
+    account = { name: me.displayName ?? email, email };
+  } catch (error) {
+    // Graph throttled us even after retries: the sign-in itself worked, so finish with the token's claims.
+    if (!(error instanceof GraphError && error.status === 429)) throw error;
+    deps.logger.warn('signin: graph throttled, using token claims for the account', { provider });
+    account = claimsAccount(tokens.accessToken);
+  }
   const token = await deps.sealer.seal(
     SealKind.Credential,
     { refreshToken: tokens.refreshToken, provider },

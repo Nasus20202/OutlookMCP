@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createLogger } from '../logger.ts';
 import { fakeMicrosoft, graphError, MS_ACCESS, type Responder } from '../test-utils.ts';
 import { GraphError, TransportError } from './errors.ts';
-import { GraphClient, mediaType, seg, shapeOf } from './graph.ts';
+import { GraphClient, mediaType, retryAfterMs, seg, shapeOf } from './graph.ts';
 
 function setup(graph: Responder = () => ({ ok: 1 })) {
   const microsoft = fakeMicrosoft(graph);
@@ -156,5 +156,72 @@ describe('mediaType', () => {
     expect(mediaType(' Text/Plain; charset=utf-8')).toBe('text/plain');
     expect(mediaType(null)).toBe('');
     expect(mediaType(undefined)).toBe('');
+  });
+});
+
+describe('retries on throttling', () => {
+  it('tries a throttled GET again after Retry-After, then succeeds', async () => {
+    let calls = 0;
+    const sleeps: number[] = [];
+    const microsoft = fakeMicrosoft(() =>
+      ++calls < 3 ? new Response('{}', { status: 429, headers: { 'Retry-After': '1' } }) : { ok: true },
+    );
+    const client = new GraphClient({
+      fetch: microsoft.fetch,
+      logger: createLogger('debug'),
+      token: () => Promise.resolve(MS_ACCESS),
+      sleep: (ms) => {
+        sleeps.push(ms);
+        return Promise.resolve();
+      },
+    });
+    expect(await client.get('/me')).toEqual({ ok: true });
+    expect(calls).toBe(3);
+    expect(sleeps).toEqual([1000, 1000]);
+  });
+
+  it('gives up after the retries, and never retries a write', async () => {
+    const throttled = () => new Response('{}', { status: 429 });
+    const sleeps: number[] = [];
+    const client = new GraphClient({
+      fetch: fakeMicrosoft(throttled).fetch,
+      logger: createLogger('debug'),
+      token: () => Promise.resolve(MS_ACCESS),
+      sleep: (ms) => {
+        sleeps.push(ms);
+        return Promise.resolve();
+      },
+    });
+    await expect(client.get('/me')).rejects.toMatchObject({ status: 429 });
+    expect(sleeps).toHaveLength(2);
+    sleeps.length = 0;
+    await expect(client.request('/me/sendMail', { method: 'POST', body: {} })).rejects.toMatchObject({
+      status: 429,
+    });
+    expect(sleeps).toHaveLength(0);
+  });
+
+  it('waits a growing backoff when there is no Retry-After, capped', () => {
+    expect(retryAfterMs(null, 0)).toBe(500);
+    expect(retryAfterMs(null, 1)).toBe(1000);
+    expect(retryAfterMs('60', 0)).toBe(3000);
+    expect(retryAfterMs('soon', 0)).toBe(500);
+  });
+
+  it('waits for real when no sleep is injected', async () => {
+    vi.useFakeTimers();
+    try {
+      let calls = 0;
+      const client = new GraphClient({
+        fetch: fakeMicrosoft(() => (++calls === 1 ? new Response('{}', { status: 503 }) : { ok: 1 })).fetch,
+        logger: createLogger('debug'),
+        token: () => Promise.resolve(MS_ACCESS),
+      });
+      const pending = client.get('/me');
+      await vi.advanceTimersByTimeAsync(500);
+      expect(await pending).toEqual({ ok: 1 });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -32,16 +32,28 @@ const PATH = /^\/me(?:\/|$)/;
  * someone else's. Log lines carry the method, the path's shape (ids replaced) and the status, never ids,
  * query values, bodies or results.
  */
+/** How many times a throttled or briefly unavailable GET is tried again, and the longest wait between tries. */
+const MAX_RETRIES = 2;
+const MAX_RETRY_WAIT_MS = 3000;
+
 export class GraphClient {
   readonly #fetch: typeof fetch;
   readonly #logger: Logger;
   readonly #tokenSource: TokenSource;
+  readonly #sleep: (ms: number) => Promise<void>;
   #token: Promise<string> | undefined;
 
-  constructor(options: { fetch: typeof fetch; logger: Logger; token: TokenSource }) {
+  constructor(options: {
+    fetch: typeof fetch;
+    logger: Logger;
+    token: TokenSource;
+    /** Waits between retries; replaced in tests. */
+    sleep?: (ms: number) => Promise<void>;
+  }) {
     this.#fetch = options.fetch;
     this.#logger = options.logger;
     this.#tokenSource = options.token;
+    this.#sleep = options.sleep ?? ((ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   }
 
   get<T = unknown>(path: string, query?: Query, prefer?: string[]): Promise<T> {
@@ -92,7 +104,29 @@ export class GraphClient {
     return error;
   }
 
-  async #send(
+  /**
+   * Sends one request. A GET that Graph throttles (429) or that hits a transient 503 is tried again after the
+   * Retry-After it asks for (capped), since Workers share egress addresses and are throttled often.
+   */
+  async #send(path: string, options: GraphRequest, accept: string): Promise<Response> {
+    const method = options.method ?? 'GET';
+    for (let attempt = 0; ; attempt++) {
+      const response = await this.#sendOnce(path, options, accept);
+      const retryable = response.status === 429 || response.status === 503;
+      if (!retryable || method !== 'GET' || attempt >= MAX_RETRIES) return response;
+      const wait = retryAfterMs(response.headers.get('Retry-After'), attempt);
+      await response.body?.cancel();
+      this.#logger.debug(`graph ${method} ${shapeOf(path)} ${response.status}, retrying`, {
+        method,
+        path: shapeOf(path),
+        status: response.status,
+        attempt: attempt + 1,
+      });
+      await this.#sleep(wait);
+    }
+  }
+
+  async #sendOnce(
     path: string,
     { method = 'GET', query, body, prefer }: GraphRequest,
     accept: string,
@@ -139,6 +173,13 @@ export class GraphClient {
       });
     return response;
   }
+}
+
+/** How long to wait before a retry: the Retry-After header (seconds), else growing backoff, capped. */
+export function retryAfterMs(header: string | null, attempt: number): number {
+  const seconds = Number(header);
+  const ms = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 500 * 2 ** attempt;
+  return Math.min(ms, MAX_RETRY_WAIT_MS);
 }
 
 /** `text/plain; charset=utf-8` → `text/plain`; empty when there is none. */

@@ -20,6 +20,7 @@ import {
   testConfig,
   tokenReply,
 } from '../test-utils.ts';
+import { claimsAccount } from './signin.ts';
 
 type App = ReturnType<typeof setup>['app'];
 
@@ -293,5 +294,56 @@ describe('sign-in edges', () => {
     expect((await app.request('/api/signin/redirect/finish', { method: 'POST', body: 'x' })).status).toBe(
       400,
     );
+  });
+});
+
+describe('sign-in when Graph throttles', () => {
+  const claimsToken = (claims: object) =>
+    `header.${btoa(JSON.stringify(claims)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')}.signature`;
+
+  it('finishes from the token claims when /me stays throttled after retries', async () => {
+    const token = claimsToken({ name: 'Ann Example', upn: 'ann@contoso.com' });
+    const throttled = () => graphError(429, 'TooManyRequests', 'Too many requests.');
+    const { app, logs } = setup(
+      (call) => (call.url.pathname.endsWith('/me') ? throttled() : me),
+      login(() => tokenReply(MS_REFRESH, token)),
+    );
+    const started = await (await post(app, '/api/signin/redirect')).json<RedirectStartResponse>();
+    const state = new URL(started.authorizeUrl).searchParams.get('state') ?? '';
+    const res = await post(app, '/api/signin/redirect/finish', {
+      handle: started.handle,
+      url: `http://localhost?code=c&state=${state}`,
+    });
+    expect(res.status).toBe(200);
+    expect((await res.json<SignInResult>()).account).toEqual({
+      name: 'Ann Example',
+      email: 'ann@contoso.com',
+    });
+    expect(logs.join('\n')).toContain('graph throttled');
+  });
+
+  it('still fails on other Graph errors', async () => {
+    const { app } = setup(() => graphError(500, 'InternalServerError', 'boom'));
+    const started = await (await post(app, '/api/signin/redirect')).json<RedirectStartResponse>();
+    const state = new URL(started.authorizeUrl).searchParams.get('state') ?? '';
+    const res = await post(app, '/api/signin/redirect/finish', {
+      handle: started.handle,
+      url: `http://localhost?code=c&state=${state}`,
+    });
+    expect(res.status).toBe(502);
+  });
+
+  it('reads the account from the claims, coping with what is missing', () => {
+    expect(claimsAccount(claimsToken({ preferred_username: 'ann@live.com' }))).toEqual({
+      name: 'ann@live.com',
+      email: 'ann@live.com',
+    });
+    expect(claimsAccount(claimsToken({ unique_name: 'u@x', name: 'Name' }))).toEqual({
+      name: 'Name',
+      email: 'u@x',
+    });
+    expect(claimsAccount('not-a-jwt')).toEqual({ name: '', email: '' });
+    expect(claimsAccount('a.!!!.c')).toEqual({ name: '', email: '' });
+    expect(claimsAccount(claimsToken({}))).toEqual({ name: '', email: '' });
   });
 });
