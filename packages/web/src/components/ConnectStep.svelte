@@ -1,6 +1,6 @@
 <script lang="ts">
   import { MASK, mcpEndpoint, TOKEN_PLACEHOLDER } from '../lib/constants';
-  import { session } from '../lib/session.svelte';
+  import { chosenProvider, session } from '../lib/session.svelte';
   import { headerExamples, oauthExamples } from '../lib/snippets';
   import CopyButton from './CopyButton.svelte';
   import ExampleList from './ExampleList.svelte';
@@ -77,9 +77,9 @@
     </details>
     <p class="alert alert-note mt-5">
       🔒 The token is encrypted by this server and carries your Microsoft sign-in: treat it like a password.
-      It lasts up to 90 days. To revoke it, remove {session.config?.clientName ?? 'the app'}’s access in your
-      Microsoft account (<em> Privacy → Apps and services </em>, or <em>My Apps</em> for work accounts), or sign
-      out everywhere.
+      It lasts up to 90 days. To revoke it, remove {chosenProvider()?.clientName ?? 'the app'}’s access in
+      your Microsoft account (<em> Privacy → Apps and services </em>, or <em>My Apps</em> for work accounts), or
+      sign out everywhere.
     </p>
   </section>
 </div>

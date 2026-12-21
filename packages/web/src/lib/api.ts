@@ -6,6 +6,8 @@ import type {
   DevicePollResponse,
   DeviceStartResponse,
   ErrorResponse,
+  Provider,
+  ProviderRequest,
   RedirectFinishRequest,
   RedirectStartResponse,
   SignInResult,
@@ -32,21 +34,23 @@ const postJson = <T>(url: string, body?: unknown) =>
     ...(body !== undefined && { body: JSON.stringify(body) }),
   });
 
-/** Which app users sign in to Microsoft with, and where the browser sign-in lands. */
+/** The providers users can sign in with, and which one is picked by default. */
 export const fetchConfig = () => request<ConfigResponse>('/api/config');
 
 export async function fetchTools(): Promise<ToolInfo[]> {
   return (await request<ToolsResponse>('/api/tools')).tools;
 }
 
-/** Starts a sign-in with a code the user types at Microsoft. */
-export const startDeviceSignIn = () => postJson<DeviceStartResponse>('/api/signin/device');
+/** Starts a sign-in with a code the user types at Microsoft, with the chosen provider's client. */
+export const startDeviceSignIn = (provider: Provider) =>
+  postJson<DeviceStartResponse>('/api/signin/device', { provider } satisfies ProviderRequest);
 
 export const pollDeviceSignIn = (handle: string) =>
   postJson<DevicePollResponse>('/api/signin/device/poll', { handle } satisfies DevicePollRequest);
 
-/** Starts a sign-in in the browser, which ends on the redirect address (see `fetchConfig`) the user pastes back. */
-export const startRedirectSignIn = () => postJson<RedirectStartResponse>('/api/signin/redirect');
+/** Starts a sign-in in the browser, which ends on the provider's redirect address the user pastes back. */
+export const startRedirectSignIn = (provider: Provider) =>
+  postJson<RedirectStartResponse>('/api/signin/redirect', { provider } satisfies ProviderRequest);
 
 export const finishRedirectSignIn = (handle: string, url: string) =>
   postJson<SignInResult>('/api/signin/redirect/finish', { handle, url } satisfies RedirectFinishRequest);

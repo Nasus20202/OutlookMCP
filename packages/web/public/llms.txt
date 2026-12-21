@@ -2,7 +2,7 @@
 
 > An MCP (Model Context Protocol) server that lets an AI agent work with one user's Outlook mailbox and calendar (Microsoft 365 work or school accounts, and personal Outlook.com accounts) through Microsoft Graph: read and search mail, read attachments, write drafts, replies and forwards, send mail when asked, and read and manage calendar events. It is stateless and stores nothing.
 
-The user signs in to Microsoft with Microsoft's own Outlook Mobile app, so the consent screen names "Outlook" (a first-party app, so organisations that require admin approval for third-party apps still allow it). The server seals the resulting Microsoft refresh token into an encrypted token; only the server can open it.
+The user signs in to Microsoft with one of two public clients, picked on the setup page: Microsoft Office (default; allowed on tenants that require admin approval for third-party apps) or Mozilla Thunderbird. The consent screen names the chosen app. The server seals the resulting Microsoft refresh token into an encrypted token; only the server can open it.
 
 ## Where things are
 
@@ -96,7 +96,7 @@ export OUTLOOK_MCP_TOKEN=<your token>
 codex mcp add outlook --url https://<your-host>/mcp --bearer-token-env-var OUTLOOK_MCP_TOKEN
 ```
 
-The token lasts up to 90 days. Treat it like a password: anyone who has it can read and send the user's mail through this server. The user revokes it by removing Outlook's access in their Microsoft account.
+The token lasts up to 90 days. Treat it like a password: anyone who has it can read and send the user's mail through this server. The user revokes it by removing the app they signed in with (Microsoft Office or Mozilla Thunderbird) in their Microsoft account.
 
 ## Source
 

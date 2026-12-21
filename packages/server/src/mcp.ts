@@ -1,4 +1,5 @@
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server';
+import { Provider } from '@outlook-mcp/shared';
 import * as z from 'zod/v4';
 
 import type { LogFields, Logger } from './logger.ts';
@@ -14,6 +15,8 @@ import { SERVER_NAME, SERVER_VERSION } from './version.ts';
 export interface Caller {
   kind: 'refresh' | 'access';
   token: string;
+  /** Which provider issued the refresh token; absent for a raw Graph access token. */
+  provider?: Provider | undefined;
 }
 
 export interface McpEndpoint {
@@ -24,6 +27,7 @@ export interface McpEndpoint {
 /** What `handle` passes to the server factory, through the SDK's pass-through `authInfo.extra`. */
 const callerExtra = z.object({
   kind: z.enum(['refresh', 'access']),
+  provider: z.enum([Provider.Outlook, Provider.Thunderbird]).optional(),
   logFields: z.record(z.string(), z.unknown()),
 });
 
@@ -45,7 +49,7 @@ const SERVER_INSTRUCTIONS = [
 export interface McpEndpointDeps {
   fetch: typeof fetch;
   logger: Logger;
-  identity: MicrosoftIdentity;
+  identityFor: (provider: Provider) => MicrosoftIdentity;
 }
 
 /**
@@ -59,13 +63,16 @@ export function createMcpEndpoint(deps: McpEndpointDeps): McpEndpoint {
     const token = z.string().parse(authInfo?.token);
 
     const logger = deps.logger.child(extra.data.logFields);
+    const { kind, provider } = extra.data;
     const graph = new GraphClient({
       fetch: deps.fetch,
       logger,
       token:
-        extra.data.kind === 'access'
+        kind === 'access'
           ? () => Promise.resolve(token)
-          : async () => (await deps.identity.refresh(token)).accessToken,
+          : async () => {
+              return (await deps.identityFor(provider!).refresh(token)).accessToken;
+            },
     });
     const server = new McpServer(
       { name: SERVER_NAME, version: SERVER_VERSION },
@@ -82,7 +89,11 @@ export function createMcpEndpoint(deps: McpEndpointDeps): McpEndpoint {
           token: caller.token,
           clientId: CLIENT_ID,
           scopes: [],
-          extra: { kind: caller.kind, logFields } satisfies z.input<typeof callerExtra>,
+          extra: {
+            kind: caller.kind,
+            provider: caller.provider,
+            logFields,
+          } satisfies z.input<typeof callerExtra>,
         },
       }),
   };

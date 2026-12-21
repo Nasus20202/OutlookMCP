@@ -4,7 +4,15 @@ import { callTool, credentialFor, MCP_HEADERS, readReply, rpc, setup, toolJson }
 import { tokenFingerprint } from './http/client-info.ts';
 import { Sealer } from './oauth/sealer.ts';
 import { SealKind } from './oauth/types.ts';
-import { graphError, MS_ACCESS, MS_REFRESH, TEST_SECRET, tokenReply } from './test-utils.ts';
+import {
+  graphError,
+  MS_ACCESS,
+  MS_REFRESH,
+  TEST_CLIENT,
+  TEST_SECRET,
+  testConfig,
+  tokenReply,
+} from './test-utils.ts';
 import { ToolName } from './tools/names.ts';
 
 const me = { displayName: 'Ann Example', mail: 'ann@example.com' };
@@ -78,9 +86,38 @@ describe('/mcp authentication', () => {
     expect(graph.every((c) => c.headers.get('Authorization') === `Bearer ${MS_ACCESS}`)).toBe(true);
   });
 
+  it('refuses a credential for a provider this server is not configured with', async () => {
+    const { app, logs } = setup(() => me, undefined, testConfig({ providers: [TEST_CLIENT] }));
+    const res = await callTool(
+      app,
+      ToolName.GetProfile,
+      {},
+      {
+        Authorization: `Bearer ${await credentialFor(MS_REFRESH, 'thunderbird')}`,
+      },
+    );
+    expect(res.body.result).toMatchObject({ isError: true, content: [{ text: 'Internal error' }] });
+    expect(logs.join('\n')).toContain('No sign-in configured for thunderbird');
+  });
+
+  it('trades the refresh token with the provider that issued it', async () => {
+    const { app, microsoft } = setup(() => me);
+    await callTool(
+      app,
+      ToolName.GetProfile,
+      {},
+      { Authorization: `Bearer ${await credentialFor(MS_REFRESH, 'thunderbird')}` },
+    );
+    expect(microsoft.calls[0]?.body).toMatchObject({ client_id: 'other-client', refresh_token: MS_REFRESH });
+  });
+
   it('accepts an OAuth access token issued by this server', async () => {
     const { app, microsoft } = setup(() => me);
-    const access = await new Sealer(TEST_SECRET).seal(SealKind.Access, { refreshToken: 'oauth-refresh' }, 60);
+    const access = await new Sealer(TEST_SECRET).seal(
+      SealKind.Access,
+      { refreshToken: 'oauth-refresh', provider: 'outlook' },
+      60,
+    );
     await callTool(app, ToolName.GetProfile, {}, { Authorization: `Bearer ${access}` });
     expect(microsoft.calls[0]?.body).toMatchObject({ refresh_token: 'oauth-refresh' });
   });

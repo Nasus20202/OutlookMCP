@@ -3,6 +3,7 @@ import {
   type DevicePollResponse,
   type DeviceStartResponse,
   parseSignInRedirect,
+  Provider,
   RedirectError,
   type RedirectStartResponse,
   type SignInResult,
@@ -28,6 +29,8 @@ export const SIGNIN_PATHS = {
 
 const MAX_BODY_BYTES = 16 * 1024;
 
+const providerField = z.enum([Provider.Outlook, Provider.Thunderbird]);
+const startBody = z.object({ provider: providerField.optional() });
 const handleBody = z.object({ handle: z.string().min(1).max(MAX_BODY_BYTES) });
 const finishBody = handleBody.extend({ url: z.string().min(1).max(MAX_BODY_BYTES) });
 
@@ -41,15 +44,22 @@ const profile = z.object({
 
 export interface SignInDeps {
   sealer: Sealer;
-  /** Where Microsoft sends the browser after a browser sign-in. */
-  redirectUri: string;
-  identity: MicrosoftIdentity;
+  identityFor: (provider: Provider) => MicrosoftIdentity;
+  /** Where Microsoft sends the browser for a provider. */
+  redirectUriFor: (provider: Provider) => string;
+  /** The providers this server is configured with. */
+  providers: readonly Provider[];
+  defaultProvider: Provider;
   fetch: typeof fetch;
   logger: Logger;
 }
 
 /** Turns a finished Microsoft sign-in into the token an agent sends, after reading whose account it is. */
-export async function completeSignIn(deps: SignInDeps, tokens: TokenSet): Promise<SignInResult> {
+export async function completeSignIn(
+  deps: SignInDeps,
+  provider: Provider,
+  tokens: TokenSet,
+): Promise<SignInResult> {
   const graph = new GraphClient({
     fetch: deps.fetch,
     logger: deps.logger,
@@ -60,30 +70,45 @@ export async function completeSignIn(deps: SignInDeps, tokens: TokenSet): Promis
   const account: Account = { name: me.displayName ?? email, email };
   const token = await deps.sealer.seal(
     SealKind.Credential,
-    { refreshToken: tokens.refreshToken },
+    { refreshToken: tokens.refreshToken, provider },
     Lifetime.Credential,
   );
   return { token, account };
 }
 
+/** The provider a start request asks for, or the default. Rejects one this server is not configured with. */
+function providerFrom(body: unknown, deps: SignInDeps): Provider {
+  const parsed = startBody.safeParse(body ?? {});
+  if (!parsed.success) throw new RedirectError('Unknown sign-in provider.');
+  const provider = parsed.data.provider ?? deps.defaultProvider;
+  if (!deps.providers.includes(provider)) throw new RedirectError('Unknown sign-in provider.');
+  return provider;
+}
+
 /**
- * The two ways the setup page signs a user in to Microsoft with the public client. Both are stateless: what a
- * sign-in in progress needs (the device code, or the PKCE verifier and state) travels sealed in a `handle`.
+ * The two ways the setup page signs a user in to Microsoft with a public client. Both are stateless: what a
+ * sign-in in progress needs (the device code, or the PKCE verifier and state, and the provider) travels sealed in
+ * a `handle`.
  *
  * - Device code: the user types a short code at microsoft.com/devicelogin; the page polls until it is done.
- * - Browser redirect: the user signs in and Microsoft sends them to `MICROSOFT_REDIRECT_URI/?code=…`, which does not
- *   load; they paste that address back, and the code is redeemed with the verifier.
+ * - Browser redirect: the user signs in and Microsoft sends them to the provider's redirect URI with a code,
+ *   which does not load; they paste that address back, and the code is redeemed with the verifier.
  */
 export function signInRoutes(deps: SignInDeps): Hono<AppEnv> {
-  const { sealer, identity, logger } = deps;
+  const { sealer, identityFor, logger } = deps;
   const noStore = { 'Cache-Control': 'no-store' };
 
   return new Hono<AppEnv>()
     .post('/api/signin/*', limitBody(MAX_BODY_BYTES))
     .post(SIGNIN_PATHS.deviceStart, async (c) => {
-      const device = await identity.startDeviceCode();
-      const handle = await sealer.seal(SealKind.Device, { deviceCode: device.deviceCode }, device.expiresIn);
-      logger.info('signin device started', { ...c.get('client') });
+      const provider = providerFrom(await c.req.json().catch(() => undefined), deps);
+      const device = await identityFor(provider).startDeviceCode();
+      const handle = await sealer.seal(
+        SealKind.Device,
+        { deviceCode: device.deviceCode, provider },
+        device.expiresIn,
+      );
+      logger.info('signin device started', { ...c.get('client'), provider });
       return c.json<DeviceStartResponse>(
         {
           userCode: device.userCode,
@@ -100,28 +125,34 @@ export function signInRoutes(deps: SignInDeps): Hono<AppEnv> {
       const { handle } = handleBody.parse(await c.req.json().catch(() => undefined));
       const device = await sealer.open(SealKind.Device, handle, deviceSeal);
       if (!device) throw new RedirectError('This sign-in code has expired. Start again.');
-      const outcome = await identity.pollDeviceCode(device.deviceCode);
+      const outcome = await identityFor(device.provider).pollDeviceCode(device.deviceCode);
       if ('pending' in outcome) return c.json<DevicePollResponse>({ status: 'pending' }, 200, noStore);
-      const result = await completeSignIn(deps, outcome);
-      logger.info('signin device completed', { ...c.get('client') });
+      const result = await completeSignIn(deps, device.provider, outcome);
+      logger.info('signin device completed', { ...c.get('client'), provider: device.provider });
       return c.json<DevicePollResponse>({ status: 'done', ...result }, 200, noStore);
     })
     .post(SIGNIN_PATHS.redirectStart, async (c) => {
+      const provider = providerFrom(await c.req.json().catch(() => undefined), deps);
       const verifier = randomToken(48);
       const state = randomToken(16);
-      const handle = await sealer.seal(SealKind.Redirect, { verifier, state }, Lifetime.Redirect);
-      const authorizeUrl = identity.authorizeUrl(await pkceChallenge(verifier), state);
+      const handle = await sealer.seal(SealKind.Redirect, { verifier, state, provider }, Lifetime.Redirect);
+      const authorizeUrl = identityFor(provider).authorizeUrl(await pkceChallenge(verifier), state);
       return c.json<RedirectStartResponse>({ authorizeUrl, handle }, 200, noStore);
     })
     .post(SIGNIN_PATHS.redirectFinish, async (c) => {
       const body = finishBody.parse(await c.req.json().catch(() => undefined));
       const pending = await sealer.open(SealKind.Redirect, body.handle, redirectSeal);
       if (!pending) throw new RedirectError('This sign-in has expired. Start again.');
-      const { code, state } = parseSignInRedirect(body.url, deps.redirectUri);
+      const identity = identityFor(pending.provider);
+      const { code, state } = parseSignInRedirect(body.url, deps.redirectUriFor(pending.provider));
       if (state !== pending.state)
         throw new RedirectError('That address belongs to another sign-in. Use the newest one.');
-      const result = await completeSignIn(deps, await identity.redeemCode(code, pending.verifier));
-      logger.info('signin redirect completed', { ...c.get('client') });
+      const result = await completeSignIn(
+        deps,
+        pending.provider,
+        await identity.redeemCode(code, pending.verifier),
+      );
+      logger.info('signin redirect completed', { ...c.get('client'), provider: pending.provider });
       return c.json<SignInResult>(result, 200, noStore);
     });
 }

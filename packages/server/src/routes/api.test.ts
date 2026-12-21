@@ -6,14 +6,26 @@ import { TEST_CLIENT, testConfig } from '../test-utils.ts';
 import { ToolName } from '../tools/names.ts';
 
 describe('/api', () => {
-  it('GET /api/config tells the page which app users sign in with and where they land', async () => {
-    const microsoft = { ...TEST_CLIENT, clientName: 'Other App', redirectUri: 'http://127.0.0.1' };
-    const { app } = setup(undefined, undefined, testConfig({ microsoft }));
+  it('GET /api/config lists the providers, each with the app users sign in with and where they land', async () => {
+    const outlook = { ...TEST_CLIENT, clientName: 'Other App', redirectUri: 'http://127.0.0.1' };
+    const { app } = setup(
+      undefined,
+      undefined,
+      testConfig({ providers: [outlook], defaultProvider: 'outlook' }),
+    );
     const res = await app.request('/api/config');
     expect(res.headers.get('Cache-Control')).toBe('public, max-age=300');
     expect(await res.json<ConfigResponse>()).toEqual({
-      clientName: 'Other App',
-      redirectUri: 'http://127.0.0.1',
+      providers: [
+        {
+          id: 'outlook',
+          label: 'Test Outlook',
+          clientName: 'Other App',
+          note: 'For tests.',
+          redirectUri: 'http://127.0.0.1',
+        },
+      ],
+      defaultProvider: 'outlook',
     });
   });
 

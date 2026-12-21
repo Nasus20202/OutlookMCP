@@ -1,4 +1,5 @@
 import type { AuthorizeContextResponse, AuthorizeSubmitResponse } from '@outlook-mcp/shared';
+import type { Provider } from '@outlook-mcp/shared';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import * as z from 'zod/v4';
@@ -100,10 +101,10 @@ class GrantError extends Error {
  */
 export function oauthRoutes(deps: {
   sealer: Sealer;
-  identity: MicrosoftIdentity;
+  identityFor: (provider: Provider) => MicrosoftIdentity;
   logger: Logger;
 }): Hono<AppEnv> {
-  const { sealer, identity, logger } = deps;
+  const { sealer, identityFor, logger } = deps;
   const origin = (url: string) => new URL(url).origin;
 
   const openClient = async (clientId: string) => sealer.open(SealKind.Client, clientId, clientSeal);
@@ -139,8 +140,8 @@ export function oauthRoutes(deps: {
       // Microsoft rotates refresh tokens: trade the old one so the grant keeps working beyond its 90 days, and so
       // a revoked sign-in fails here, where the client knows to ask the user again.
       try {
-        const renewed = await identity.refresh(grant.refreshToken);
-        return issueTokens({ refreshToken: renewed.refreshToken }, grant.clientId);
+        const renewed = await identityFor(grant.provider).refresh(grant.refreshToken);
+        return issueTokens({ refreshToken: renewed.refreshToken, provider: grant.provider }, grant.clientId);
       } catch (error) {
         // The identity client only throws IdentityError (refused) or TransportError (unreachable).
         const unreachable = error instanceof TransportError;
@@ -157,7 +158,7 @@ export function oauthRoutes(deps: {
       return new GrantError('invalid_grant', 'The code was issued for a different client or redirect');
     if (!(await timingSafeEqualText(await pkceChallenge(body.code_verifier), grant.challenge)))
       return new GrantError('invalid_grant', 'PKCE verification failed');
-    return issueTokens({ refreshToken: grant.refreshToken }, grant.clientId);
+    return issueTokens({ refreshToken: grant.refreshToken, provider: grant.provider }, grant.clientId);
   }
 
   return (
@@ -236,6 +237,7 @@ export function oauthRoutes(deps: {
           SealKind.Code,
           {
             refreshToken: signedIn.refreshToken,
+            provider: signedIn.provider,
             clientId: request.client_id,
             redirectUri: request.redirect_uri,
             challenge: request.code_challenge,

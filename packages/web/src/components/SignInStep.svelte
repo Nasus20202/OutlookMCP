@@ -1,10 +1,10 @@
 <script lang="ts">
-  import type { DeviceStartResponse } from '@outlook-mcp/shared';
+  import type { DeviceStartResponse, Provider } from '@outlook-mcp/shared';
   import { onMount } from 'svelte';
 
   import { finishRedirectSignIn, pollDeviceSignIn, startDeviceSignIn, startRedirectSignIn } from '../lib/api';
   import { waitForDevice } from '../lib/device';
-  import { loadConfig, session, signedIn } from '../lib/session.svelte';
+  import { chooseProvider, chosenProvider, loadConfig, session, signedIn } from '../lib/session.svelte';
 
   interface Props {
     /** Called once the user is signed in, with the token. */
@@ -27,8 +27,10 @@
 
   const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-  const appName = $derived(session.config?.clientName ?? 'the app');
-  const redirectUri = $derived(session.config?.redirectUri ?? '');
+  const chosen = $derived(chosenProvider());
+  const appName = $derived(chosen?.clientName ?? 'the app');
+  const redirectUri = $derived(chosen?.redirectUri ?? '');
+  const provider = $derived(session.provider ?? session.config?.defaultProvider ?? 'outlook');
 
   onMount(() => {
     loadConfig().catch((e: unknown) => (error = message(e)));
@@ -44,7 +46,7 @@
     busy = true;
     const mine = ++attempt;
     try {
-      device = await startDeviceSignIn();
+      device = await startDeviceSignIn(provider);
       const result = await waitForDevice({
         handle: device.handle,
         interval: device.interval,
@@ -66,7 +68,7 @@
   async function startBrowser() {
     error = '';
     try {
-      const started = await startRedirectSignIn();
+      const started = await startRedirectSignIn(provider);
       redirectHandle = started.handle;
       window.open(started.authorizeUrl, '_blank', 'noopener');
     } catch (e) {
@@ -96,9 +98,47 @@
     error = '';
     tab = next;
   }
+
+  function pick(id: Provider) {
+    chooseProvider(id);
+    attempt++;
+    busy = false;
+    device = undefined;
+    redirectHandle = '';
+    pasted = '';
+    error = '';
+  }
 </script>
 
 <div class="space-y-4">
+  {#if session.config && session.config.providers.length > 1}
+    <fieldset>
+      <legend class="eyebrow mb-2">Sign-in app</legend>
+      <div class="space-y-2">
+        {#each session.config.providers as option (option.id)}
+          <label
+            class="flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition {provider ===
+            option.id
+              ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/40'
+              : 'border-slate-200 hover:border-slate-300 dark:border-slate-700'}"
+          >
+            <input
+              type="radio"
+              name="provider"
+              class="mt-1 accent-sky-600"
+              checked={provider === option.id}
+              onchange={() => pick(option.id)}
+            />
+            <span>
+              <span class="block font-medium">{option.label}</span>
+              <span class="muted block text-sm">{option.note}</span>
+            </span>
+          </label>
+        {/each}
+      </div>
+    </fieldset>
+  {/if}
+
   <p class="muted">
     Sign in with your Microsoft account: work or school (Microsoft 365) or personal (Outlook.com, Hotmail).
     Microsoft will ask you to let <strong>{appName}</strong> read and write your mail and calendar: this server

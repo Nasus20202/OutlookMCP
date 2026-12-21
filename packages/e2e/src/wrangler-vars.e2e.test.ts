@@ -19,18 +19,25 @@ describe('wrangler.jsonc', () => {
     expect(config.previews.vars).toEqual(config.vars);
   });
 
-  it('signs in with Microsoft’s Outlook Mobile client, redirecting to its msauth scheme', () => {
+  it('offers Microsoft Office and Thunderbird, each with its own client and redirect', () => {
     expect(config.vars).toMatchObject({
-      MICROSOFT_CLIENT_ID: '27922004-5251-4030-b22d-91ecd9a37ea4',
-      MICROSOFT_CLIENT_NAME: 'Outlook',
-      MICROSOFT_REDIRECT_URI: 'msauth://com.microsoft.office.outlook/fcg80qvoM1YMKJZibjBwQcDfOno%3D',
+      MICROSOFT_DEFAULT_PROVIDER: 'outlook',
+      MICROSOFT_OUTLOOK_CLIENT_ID: 'd3590ed6-52b3-4102-aeff-aad2292ab01c',
+      MICROSOFT_OUTLOOK_REDIRECT_URI: 'https://login.microsoftonline.com/common/oauth2/nativeclient',
+      MICROSOFT_THUNDERBIRD_CLIENT_ID: '9e5f94bc-e8a4-4e73-b8be-63364c29d753',
+      MICROSOFT_THUNDERBIRD_REDIRECT_URI: 'http://localhost',
     });
-    expect(config.vars.MICROSOFT_SCOPES?.split(' ')).toContain('offline_access');
+    for (const provider of ['OUTLOOK', 'THUNDERBIRD'])
+      expect(config.vars[`MICROSOFT_${provider}_SCOPES`]?.split(' ')).toContain('offline_access');
   });
 
-  it('is what the end-to-end Worker runs with, apart from the client id', () => {
-    expect({ ...MicrosoftVars, MICROSOFT_CLIENT_ID: config.vars.MICROSOFT_CLIENT_ID }).toEqual(
-      Object.fromEntries(Object.entries(config.vars).filter(([key]) => key.startsWith('MICROSOFT_'))),
-    );
+  it('is what the end-to-end Worker runs with, apart from the client ids', () => {
+    const strip = (vars: Record<string, string>) =>
+      Object.fromEntries(
+        Object.entries(vars)
+          .filter(([key]) => key.startsWith('MICROSOFT_'))
+          .map(([key, value]) => [key, key.endsWith('_CLIENT_ID') ? 'id' : value]),
+      );
+    expect(strip(MicrosoftVars)).toEqual(strip(config.vars));
   });
 });

@@ -22,20 +22,27 @@
     "issues": { "enabled": true },
   },
   // TOKEN_SECRET is a secret (`wrangler secret put TOKEN_SECRET`), not a var.
+  // Two public OAuth clients users can pick between on the setup page (MICROSOFT_DEFAULT_PROVIDER picks the
+  // default). Each is a first-party or well-known public client with no secret, so Microsoft only redirects it
+  // to a loopback address or its own custom scheme, which the user pastes back.
   "vars": {
-    // The public OAuth client users sign in with: Microsoft's own Outlook Mobile app
-    // (27922004-5251-4030-b22d-91ecd9a37ea4), whose Android package and signing hash give the redirect URI
-    // msauth://com.microsoft.office.outlook/fcg80qvoM1YMKJZibjBwQcDfOno%3D. It is a first-party app, so tenants
-    // that require admin approval for third-party apps (such as universities) allow it. It is a public client with
-    // no secret; Microsoft redirects to that custom scheme, which nothing listens on, so the user pastes the address back.
-    "MICROSOFT_CLIENT_ID": "27922004-5251-4030-b22d-91ecd9a37ea4",
-    "MICROSOFT_CLIENT_NAME": "Outlook",
-    "MICROSOFT_AUTHORIZE_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
-    "MICROSOFT_TOKEN_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
-    "MICROSOFT_DEVICE_CODE_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/devicecode",
-    "MICROSOFT_REDIRECT_URI": "msauth://com.microsoft.office.outlook/fcg80qvoM1YMKJZibjBwQcDfOno%3D",
-    // Delegated Microsoft Graph permissions, space-separated. offline_access is what yields a refresh token.
-    "MICROSOFT_SCOPES": "offline_access https://graph.microsoft.com/User.Read https://graph.microsoft.com/Mail.ReadWrite https://graph.microsoft.com/Mail.Send https://graph.microsoft.com/Calendars.ReadWrite https://graph.microsoft.com/Contacts.Read https://graph.microsoft.com/MailboxSettings.Read",
+    // Microsoft Office (d3590ed6-...): preauthorized for mail, calendar and contacts write, and allowed on tenants
+    // that require admin approval for third-party apps. Its redirect is Microsoft's nativeclient page.
+    "MICROSOFT_OUTLOOK_CLIENT_ID": "d3590ed6-52b3-4102-aeff-aad2292ab01c",
+    "MICROSOFT_OUTLOOK_AUTHORIZE_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+    "MICROSOFT_OUTLOOK_TOKEN_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+    "MICROSOFT_OUTLOOK_DEVICE_CODE_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/devicecode",
+    "MICROSOFT_OUTLOOK_REDIRECT_URI": "https://login.microsoftonline.com/common/oauth2/nativeclient",
+    "MICROSOFT_OUTLOOK_SCOPES": "offline_access https://graph.microsoft.com/User.Read https://graph.microsoft.com/Mail.ReadWrite https://graph.microsoft.com/Mail.Send https://graph.microsoft.com/Calendars.ReadWrite https://graph.microsoft.com/Contacts.Read https://graph.microsoft.com/MailboxSettings.Read",
+    // Mozilla Thunderbird (9e5f94bc-...): full Graph scopes, and works with personal accounts; some organisations
+    // block third-party apps. Its redirect is a loopback address.
+    "MICROSOFT_THUNDERBIRD_CLIENT_ID": "9e5f94bc-e8a4-4e73-b8be-63364c29d753",
+    "MICROSOFT_THUNDERBIRD_AUTHORIZE_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+    "MICROSOFT_THUNDERBIRD_TOKEN_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+    "MICROSOFT_THUNDERBIRD_DEVICE_CODE_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/devicecode",
+    "MICROSOFT_THUNDERBIRD_REDIRECT_URI": "http://localhost",
+    "MICROSOFT_THUNDERBIRD_SCOPES": "offline_access https://graph.microsoft.com/User.Read https://graph.microsoft.com/Mail.ReadWrite https://graph.microsoft.com/Mail.Send https://graph.microsoft.com/Calendars.ReadWrite https://graph.microsoft.com/Contacts.Read https://graph.microsoft.com/MailboxSettings.Read",
+    "MICROSOFT_DEFAULT_PROVIDER": "outlook",
     "LOG_LEVEL": "info",
   },
   // Applied by the production deploy. Previews get their workers.dev URLs from `preview_urls`; without it a
@@ -46,13 +53,19 @@
   // from production, so it repeats the vars (a test keeps the two in sync). TOKEN_SECRET is set per Preview by the workflow.
   "previews": {
     "vars": {
-      "MICROSOFT_CLIENT_ID": "27922004-5251-4030-b22d-91ecd9a37ea4",
-      "MICROSOFT_CLIENT_NAME": "Outlook",
-      "MICROSOFT_AUTHORIZE_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
-      "MICROSOFT_TOKEN_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
-      "MICROSOFT_DEVICE_CODE_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/devicecode",
-      "MICROSOFT_REDIRECT_URI": "msauth://com.microsoft.office.outlook/fcg80qvoM1YMKJZibjBwQcDfOno%3D",
-      "MICROSOFT_SCOPES": "offline_access https://graph.microsoft.com/User.Read https://graph.microsoft.com/Mail.ReadWrite https://graph.microsoft.com/Mail.Send https://graph.microsoft.com/Calendars.ReadWrite https://graph.microsoft.com/Contacts.Read https://graph.microsoft.com/MailboxSettings.Read",
+      "MICROSOFT_OUTLOOK_CLIENT_ID": "d3590ed6-52b3-4102-aeff-aad2292ab01c",
+      "MICROSOFT_OUTLOOK_AUTHORIZE_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+      "MICROSOFT_OUTLOOK_TOKEN_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+      "MICROSOFT_OUTLOOK_DEVICE_CODE_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/devicecode",
+      "MICROSOFT_OUTLOOK_REDIRECT_URI": "https://login.microsoftonline.com/common/oauth2/nativeclient",
+      "MICROSOFT_OUTLOOK_SCOPES": "offline_access https://graph.microsoft.com/User.Read https://graph.microsoft.com/Mail.ReadWrite https://graph.microsoft.com/Mail.Send https://graph.microsoft.com/Calendars.ReadWrite https://graph.microsoft.com/Contacts.Read https://graph.microsoft.com/MailboxSettings.Read",
+      "MICROSOFT_THUNDERBIRD_CLIENT_ID": "9e5f94bc-e8a4-4e73-b8be-63364c29d753",
+      "MICROSOFT_THUNDERBIRD_AUTHORIZE_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+      "MICROSOFT_THUNDERBIRD_TOKEN_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+      "MICROSOFT_THUNDERBIRD_DEVICE_CODE_URL": "https://login.microsoftonline.com/common/oauth2/v2.0/devicecode",
+      "MICROSOFT_THUNDERBIRD_REDIRECT_URI": "http://localhost",
+      "MICROSOFT_THUNDERBIRD_SCOPES": "offline_access https://graph.microsoft.com/User.Read https://graph.microsoft.com/Mail.ReadWrite https://graph.microsoft.com/Mail.Send https://graph.microsoft.com/Calendars.ReadWrite https://graph.microsoft.com/Contacts.Read https://graph.microsoft.com/MailboxSettings.Read",
+      "MICROSOFT_DEFAULT_PROVIDER": "outlook",
       "LOG_LEVEL": "info",
     },
   },

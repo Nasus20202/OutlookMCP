@@ -1,3 +1,4 @@
+import { Provider, PROVIDERS } from '@outlook-mcp/shared';
 import * as z from 'zod/v4';
 
 import type { LogLevel } from './logger.ts';
@@ -6,20 +7,38 @@ const MIN_SECRET_LENGTH = 32;
 
 const httpsUrl = z.url({ protocol: /^https$/ });
 
+const scopes = z
+  .string()
+  .transform((value) => value.split(/\s+/).filter(Boolean))
+  .pipe(z.array(z.string()).min(1));
+
+/** The settings of one public OAuth client, from `MICROSOFT_<PROVIDER>_*` vars. */
+const clientSchema = z.object({
+  CLIENT_ID: z.string().min(1),
+  AUTHORIZE_URL: httpsUrl,
+  TOKEN_URL: httpsUrl,
+  DEVICE_CODE_URL: httpsUrl,
+  // A loopback http(s) address, or a custom scheme such as msauth:// for a mobile client.
+  REDIRECT_URI: z.url(),
+  SCOPES: scopes,
+});
+
 /** Every setting comes from the environment (`vars` in wrangler.jsonc, `TOKEN_SECRET` a secret); none has a default. */
 const envSchema = z.object({
   TOKEN_SECRET: z.string().min(MIN_SECRET_LENGTH),
-  MICROSOFT_CLIENT_ID: z.string().min(1),
-  MICROSOFT_CLIENT_NAME: z.string().min(1),
-  MICROSOFT_AUTHORIZE_URL: httpsUrl,
-  MICROSOFT_TOKEN_URL: httpsUrl,
-  MICROSOFT_DEVICE_CODE_URL: httpsUrl,
-  // A loopback http(s) address, or a custom scheme such as msauth:// for a mobile client.
-  MICROSOFT_REDIRECT_URI: z.url(),
-  MICROSOFT_SCOPES: z
-    .string()
-    .transform((scopes) => scopes.split(/\s+/).filter(Boolean))
-    .pipe(z.array(z.string()).min(1)),
+  MICROSOFT_DEFAULT_PROVIDER: z.enum([Provider.Outlook, Provider.Thunderbird]).default(Provider.Outlook),
+  MICROSOFT_OUTLOOK_CLIENT_ID: clientSchema.shape.CLIENT_ID,
+  MICROSOFT_OUTLOOK_AUTHORIZE_URL: clientSchema.shape.AUTHORIZE_URL,
+  MICROSOFT_OUTLOOK_TOKEN_URL: clientSchema.shape.TOKEN_URL,
+  MICROSOFT_OUTLOOK_DEVICE_CODE_URL: clientSchema.shape.DEVICE_CODE_URL,
+  MICROSOFT_OUTLOOK_REDIRECT_URI: clientSchema.shape.REDIRECT_URI,
+  MICROSOFT_OUTLOOK_SCOPES: clientSchema.shape.SCOPES,
+  MICROSOFT_THUNDERBIRD_CLIENT_ID: clientSchema.shape.CLIENT_ID,
+  MICROSOFT_THUNDERBIRD_AUTHORIZE_URL: clientSchema.shape.AUTHORIZE_URL,
+  MICROSOFT_THUNDERBIRD_TOKEN_URL: clientSchema.shape.TOKEN_URL,
+  MICROSOFT_THUNDERBIRD_DEVICE_CODE_URL: clientSchema.shape.DEVICE_CODE_URL,
+  MICROSOFT_THUNDERBIRD_REDIRECT_URI: clientSchema.shape.REDIRECT_URI,
+  MICROSOFT_THUNDERBIRD_SCOPES: clientSchema.shape.SCOPES,
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
 });
 
@@ -38,10 +57,22 @@ export interface MicrosoftClient {
   scopes: readonly string[];
 }
 
+/** A provider users can sign in with: its client, and what the setup page shows for it. */
+export interface ProviderConfig extends MicrosoftClient {
+  id: Provider;
+  /** Short name the page shows. */
+  label: string;
+  /** When to pick it. */
+  note: string;
+}
+
 export interface AppConfig {
   /** Key for every sealed value: sign-in handles, agent tokens and OAuth tokens (see `oauth/`). */
   tokenSecret: string;
-  microsoft: MicrosoftClient;
+  /** The providers users may sign in with, in the order the setup page offers them. */
+  providers: readonly ProviderConfig[];
+  /** The provider used when a caller does not choose one. */
+  defaultProvider: Provider;
   logLevel: LogLevel;
 }
 
@@ -50,17 +81,26 @@ export function loadConfig(env: Partial<Record<keyof Env, string | undefined>>):
   const parsed = envSchema.safeParse(env);
   if (!parsed.success) throw new Error(`Invalid configuration: ${z.prettifyError(parsed.error)}`);
   const e = parsed.data;
+  const providers = PROVIDERS.map((info): ProviderConfig => {
+    const prefix = `MICROSOFT_${info.id.toUpperCase()}_`;
+    const pick = (key: string) => e[`${prefix}${key}` as keyof typeof e] as string;
+    return {
+      id: info.id,
+      label: info.label,
+      clientName: info.clientName,
+      note: info.note,
+      clientId: pick('CLIENT_ID'),
+      authorizeUrl: pick('AUTHORIZE_URL'),
+      tokenUrl: pick('TOKEN_URL'),
+      deviceCodeUrl: pick('DEVICE_CODE_URL'),
+      redirectUri: pick('REDIRECT_URI'),
+      scopes: e[`${prefix}SCOPES` as keyof typeof e] as string[],
+    };
+  });
   return {
     tokenSecret: e.TOKEN_SECRET,
-    microsoft: {
-      clientId: e.MICROSOFT_CLIENT_ID,
-      clientName: e.MICROSOFT_CLIENT_NAME,
-      authorizeUrl: e.MICROSOFT_AUTHORIZE_URL,
-      tokenUrl: e.MICROSOFT_TOKEN_URL,
-      deviceCodeUrl: e.MICROSOFT_DEVICE_CODE_URL,
-      redirectUri: e.MICROSOFT_REDIRECT_URI,
-      scopes: e.MICROSOFT_SCOPES,
-    },
+    providers,
+    defaultProvider: e.MICROSOFT_DEFAULT_PROVIDER,
     logLevel: e.LOG_LEVEL,
   };
 }

@@ -15,7 +15,9 @@ import {
   MS_ACCESS,
   MS_REFRESH,
   type RecordedCall,
+  TEST_CLIENT,
   TEST_SECRET,
+  testConfig,
   tokenReply,
 } from '../test-utils.ts';
 
@@ -50,8 +52,8 @@ const pending = () =>
     { status: 400 },
   );
 
-async function credentialRefresh(token: string) {
-  return (await new Sealer(TEST_SECRET).open(SealKind.Credential, token, credentialSeal))?.refreshToken;
+async function credential(token: string) {
+  return new Sealer(TEST_SECRET).open(SealKind.Credential, token, credentialSeal);
 }
 
 describe('device-code sign-in', () => {
@@ -86,7 +88,10 @@ describe('device-code sign-in', () => {
     const body = await res.json<DevicePollResponse & Partial<SignInResult>>();
     expect(body.status).toBe('done');
     expect(body.account).toEqual({ name: 'Ann Example', email: 'ann@contoso.com' });
-    expect(await credentialRefresh(body.token ?? '')).toBe(MS_REFRESH);
+    expect(await credential(body.token ?? '')).toMatchObject({
+      refreshToken: MS_REFRESH,
+      provider: 'outlook',
+    });
     expect(body.token).not.toContain(MS_REFRESH);
 
     const polls = microsoft.calls.filter((c) => c.url.pathname.endsWith('/token'));
@@ -125,6 +130,54 @@ describe('device-code sign-in', () => {
   });
 });
 
+describe('choosing a provider', () => {
+  it('starts a device sign-in with the chosen provider’s client', async () => {
+    const { app, microsoft } = setup(undefined, login());
+    const res = await post(app, '/api/signin/device', { provider: 'thunderbird' });
+    expect(res.status).toBe(200);
+    expect(microsoft.calls[0]?.body).toMatchObject({
+      client_id: 'other-client',
+      scope: 'offline_access https://graph.microsoft.com/Mail.ReadWrite',
+    });
+    const { handle } = await res.json<DeviceStartResponse>();
+    const poll = await post(app, '/api/signin/device/poll', { handle });
+    expect(poll.status).toBe(200);
+    expect(microsoft.calls[1]?.body).toMatchObject({ client_id: 'other-client' });
+  });
+
+  it('starts a browser sign-in with the chosen provider’s client and redirect', async () => {
+    const { app } = setup();
+    const res = await post(app, '/api/signin/redirect', { provider: 'thunderbird' });
+    const { authorizeUrl } = await res.json<RedirectStartResponse>();
+    const url = new URL(authorizeUrl);
+    expect(url.searchParams.get('client_id')).toBe('other-client');
+    expect(url.searchParams.get('redirect_uri')).toBe('http://localhost:53682');
+  });
+
+  it('uses the default provider when none is chosen', async () => {
+    const { app } = setup();
+    const res = await post(app, '/api/signin/redirect', {});
+    const { authorizeUrl } = await res.json<RedirectStartResponse>();
+    expect(new URL(authorizeUrl).searchParams.get('client_id')).toBe('test-client');
+  });
+
+  it('refuses a provider it does not know', async () => {
+    const { app, microsoft } = setup();
+    const res = await post(app, '/api/signin/device', { provider: 'gmail' });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'Unknown sign-in provider.' });
+    expect(microsoft.calls).toHaveLength(0);
+  });
+
+  it('refuses a provider this server is not configured with', async () => {
+    const { app, microsoft } = setup(undefined, undefined, testConfig({ providers: [TEST_CLIENT] }));
+    const res = await post(app, '/api/signin/redirect', { provider: 'thunderbird' });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'Unknown sign-in provider.' });
+    expect(microsoft.calls).toHaveLength(0);
+  });
+});
+
 describe('browser (redirect) sign-in', () => {
   async function start(app: App) {
     const body = await (await post(app, '/api/signin/redirect')).json<RedirectStartResponse>();
@@ -158,7 +211,7 @@ describe('browser (redirect) sign-in', () => {
     expect(res.status).toBe(200);
     const body = await res.json<SignInResult>();
     expect(body.account.email).toBe('ann@contoso.com');
-    expect(await credentialRefresh(body.token)).toBe(MS_REFRESH);
+    expect(await credential(body.token)).toMatchObject({ refreshToken: MS_REFRESH, provider: 'outlook' });
 
     const redeem = microsoft.calls[0]?.body as Record<string, string>;
     expect(redeem).toMatchObject({ grant_type: 'authorization_code', code: 'the-code' });

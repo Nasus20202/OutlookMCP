@@ -34,7 +34,7 @@ export async function authenticate(headers: Headers, options: AuthOptions): Prom
     (await sealer.open(SealKind.Access, credential, accessSeal)) ??
     (await sealer.open(SealKind.Credential, credential, credentialSeal));
   if (!grant) throw unauthorized(options, 'The token is invalid or expired', 'invalid_token');
-  return { kind: 'refresh', token: grant.refreshToken };
+  return { kind: 'refresh', token: grant.refreshToken, provider: grant.provider };
 }
 
 function unauthorized(options: AuthOptions, message: string, error?: string): HttpError {

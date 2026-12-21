@@ -40,8 +40,9 @@ describe('fetchTools', () => {
 
 describe('fetchConfig', () => {
   it('reads the sign-in settings', async () => {
-    const fetchMock = mockFetch(200, { clientName: 'App', redirectUri: 'http://localhost' });
-    expect(await fetchConfig()).toEqual({ clientName: 'App', redirectUri: 'http://localhost' });
+    const config = { providers: [], defaultProvider: 'outlook' };
+    const fetchMock = mockFetch(200, config);
+    expect(await fetchConfig()).toEqual(config);
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/config');
   });
 });
@@ -49,17 +50,18 @@ describe('fetchConfig', () => {
 describe('sign-in', () => {
   it('starts and polls a device sign-in', async () => {
     const fetchMock = mockFetch(200, { status: 'pending' });
-    await startDeviceSignIn();
+    await startDeviceSignIn('thunderbird');
     expect(await pollDeviceSignIn('h')).toEqual({ status: 'pending' });
     expect(fetchMock.mock.calls.map(([url, init]) => [url, init?.method, init?.body])).toEqual([
-      ['/api/signin/device', 'POST', undefined],
+      ['/api/signin/device', 'POST', '{"provider":"thunderbird"}'],
       ['/api/signin/device/poll', 'POST', '{"handle":"h"}'],
     ]);
   });
 
   it('starts and finishes a browser sign-in', async () => {
     const fetchMock = mockFetch(200, { token: 't', account: { name: 'a', email: 'b' } });
-    await startRedirectSignIn();
+    await startRedirectSignIn('outlook');
+    expect(JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string)).toEqual({ provider: 'outlook' });
     expect((await finishRedirectSignIn('h', 'http://localhost/?code=c')).token).toBe('t');
     expect(fetchMock.mock.calls[1]?.[0]).toBe('/api/signin/redirect/finish');
     expect(JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string)).toEqual({
