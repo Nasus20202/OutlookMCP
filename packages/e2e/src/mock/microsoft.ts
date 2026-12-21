@@ -160,6 +160,11 @@ export class MockMicrosoft {
     return refresh;
   }
 
+  /** Whose access token an `Authorization` header carries, if it is one this mock issued. */
+  ownerOf(authorization: string | null): MockUser | undefined {
+    return this.#access.get(/^Bearer (.+)$/.exec(authorization ?? '')?.[1] ?? '');
+  }
+
   /** Revokes every token of `user`, as signing out everywhere does. */
   revoke(user: MockUser): void {
     for (const map of [this.#access, this.#refresh]) for (const [k, v] of map) if (v === user) map.delete(k);
