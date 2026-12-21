@@ -1,0 +1,41 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "outlook-mcp",
+  "main": "packages/server/src/worker.ts",
+  "compatibility_date": "2026-10-12",
+  "compatibility_flags": ["nodejs_compat"],
+  "upload_source_maps": true,
+  "routes": [{ "pattern": "outlookmcp.nasus.dev", "custom_domain": true }],
+  "assets": {
+    "directory": "packages/web/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/mcp", "/api/*", "/oauth/*", "/.well-known/*"],
+  },
+  "build": {
+    "command": "pnpm run build",
+    "watch_dir": "packages/web/src",
+  },
+  "observability": {
+    "enabled": true,
+    "logs": { "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 1 },
+    "issues": { "enabled": true },
+  },
+  // TOKEN_SECRET is a secret (`wrangler secret put TOKEN_SECRET`), not a var.
+  "vars": {
+    "MICROSOFT_TENANT": "common",
+    "LOG_LEVEL": "info",
+  },
+  // Applied by the production deploy. Previews get their workers.dev URLs from `preview_urls`; without it a
+  // Preview has no URL. `workers_dev` stays off so production itself is not served from workers.dev.
+  "workers_dev": false,
+  "preview_urls": true,
+  // Per-PR previews (.github/workflows/preview.yml): `wrangler preview --name pr-<n>`. A Preview inherits nothing
+  // from production, so it repeats what it needs. TOKEN_SECRET is set per Preview by the workflow.
+  "previews": {
+    "vars": {
+      "MICROSOFT_TENANT": "common",
+      "LOG_LEVEL": "info",
+    },
+  },
+}

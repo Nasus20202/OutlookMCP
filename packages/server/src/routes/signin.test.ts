@@ -1,0 +1,244 @@
+import type {
+  DevicePollResponse,
+  DeviceStartResponse,
+  RedirectStartResponse,
+  SignInResult,
+} from '@outlook-mcp/shared';
+import { describe, expect, it } from 'vitest';
+
+import { setup } from '../app-test-utils.ts';
+import { pkceChallenge } from '../oauth/encoding.ts';
+import { Sealer } from '../oauth/sealer.ts';
+import { credentialSeal, SealKind } from '../oauth/types.ts';
+import {
+  graphError,
+  MS_ACCESS,
+  MS_REFRESH,
+  type RecordedCall,
+  TEST_SECRET,
+  tokenReply,
+} from '../test-utils.ts';
+
+type App = ReturnType<typeof setup>['app'];
+
+const post = (app: App, path: string, body?: unknown) =>
+  app.request(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    ...(body !== undefined && { body: JSON.stringify(body) }),
+  });
+
+const me = { displayName: 'Ann Example', mail: null, userPrincipalName: 'ann@contoso.com' };
+
+const DEVICE = {
+  device_code: 'device-secret',
+  user_code: 'ABCD-EFGH',
+  verification_uri: 'https://microsoft.com/devicelogin',
+  expires_in: 900,
+  interval: 5,
+};
+
+/** Sign-in answers: the device code for /devicecode, `token` for /token. */
+const login =
+  (token: () => unknown = () => tokenReply()) =>
+  (call: RecordedCall) =>
+    call.url.pathname.endsWith('/devicecode') ? DEVICE : token();
+
+const pending = () =>
+  Response.json(
+    { error: 'authorization_pending', error_description: 'AADSTS70016: pending' },
+    { status: 400 },
+  );
+
+async function credentialRefresh(token: string) {
+  return (await new Sealer(TEST_SECRET).open(SealKind.Credential, token, credentialSeal))?.refreshToken;
+}
+
+describe('device-code sign-in', () => {
+  it('starts with a code to type and an opaque handle', async () => {
+    const { app } = setup(undefined, login());
+    const res = await post(app, '/api/signin/device');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    const body = await res.json<DeviceStartResponse>();
+    expect(body).toMatchObject({
+      userCode: 'ABCD-EFGH',
+      verificationUri: DEVICE.verification_uri,
+      interval: 5,
+    });
+    expect(body.handle).toMatch(/^om1\./);
+    expect(body.handle).not.toContain('device-secret');
+  });
+
+  it('says pending until the user is done, then hands out a credential and the account', async () => {
+    let done = false;
+    const { app, microsoft, logs } = setup(
+      () => me,
+      login(() => (done ? tokenReply() : pending())),
+    );
+    const { handle } = await (await post(app, '/api/signin/device')).json<DeviceStartResponse>();
+
+    expect(await (await post(app, '/api/signin/device/poll', { handle })).json()).toEqual({
+      status: 'pending',
+    });
+    done = true;
+    const res = await post(app, '/api/signin/device/poll', { handle });
+    const body = await res.json<DevicePollResponse & Partial<SignInResult>>();
+    expect(body.status).toBe('done');
+    expect(body.account).toEqual({ name: 'Ann Example', email: 'ann@contoso.com' });
+    expect(await credentialRefresh(body.token ?? '')).toBe(MS_REFRESH);
+    expect(body.token).not.toContain(MS_REFRESH);
+
+    const polls = microsoft.calls.filter((c) => c.url.pathname.endsWith('/token'));
+    expect(polls.every((c) => (c.body as Record<string, string>).device_code === 'device-secret')).toBe(true);
+    expect(microsoft.graphCalls()[0]?.headers.get('Authorization')).toBe(`Bearer ${MS_ACCESS}`);
+    expect(logs.join('\n')).not.toMatch(/device-secret|ms-refresh|ms-access|Ann Example|ann@contoso/);
+  });
+
+  it('refuses a handle that is not ours', async () => {
+    const { app, microsoft } = setup();
+    const res = await post(app, '/api/signin/device/poll', { handle: 'om1.forged' });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'This sign-in code has expired. Start again.' });
+    expect(microsoft.calls).toHaveLength(0);
+  });
+
+  it('passes on why Microsoft refused', async () => {
+    const declined = () =>
+      Response.json({ error: 'authorization_declined', error_description: 'AADSTS70000' }, { status: 400 });
+    const { app } = setup(undefined, login(declined));
+    const { handle } = await (await post(app, '/api/signin/device')).json<DeviceStartResponse>();
+    const res = await post(app, '/api/signin/device/poll', { handle });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'The sign-in was declined.' });
+  });
+
+  it('rejects a malformed poll', async () => {
+    const { app } = setup();
+    expect((await post(app, '/api/signin/device/poll', {})).status).toBe(400);
+    expect((await app.request('/api/signin/device/poll', { method: 'POST', body: 'nope' })).status).toBe(400);
+  });
+
+  it('reports Microsoft being down as a bad gateway', async () => {
+    const { app } = setup(undefined, () => new Response('down', { status: 503 }));
+    expect((await post(app, '/api/signin/device')).status).toBe(502);
+  });
+});
+
+describe('browser (redirect) sign-in', () => {
+  async function start(app: App) {
+    const body = await (await post(app, '/api/signin/redirect')).json<RedirectStartResponse>();
+    const url = new URL(body.authorizeUrl);
+    return {
+      ...body,
+      state: url.searchParams.get('state') ?? '',
+      challenge: url.searchParams.get('code_challenge'),
+    };
+  }
+
+  it('starts with a Microsoft address carrying PKCE and a fresh state', async () => {
+    const { app } = setup();
+    const a = await start(app);
+    const b = await start(app);
+    expect(a.authorizeUrl).toMatch(
+      /^https:\/\/login\.microsoftonline\.com\/common\/oauth2\/v2\.0\/authorize\?/,
+    );
+    expect(a.challenge).toMatch(/^[\w-]{43}$/);
+    expect(a.state).not.toBe(b.state);
+    expect(a.handle).not.toContain(a.state);
+  });
+
+  it('finishes with the pasted address: redeems the code with the matching verifier', async () => {
+    const { app, microsoft } = setup(() => me);
+    const { handle, state, challenge } = await start(app);
+    const res = await post(app, '/api/signin/redirect/finish', {
+      handle,
+      url: `http://localhost/?code=the-code&state=${state}&session_state=x`,
+    });
+    expect(res.status).toBe(200);
+    const body = await res.json<SignInResult>();
+    expect(body.account.email).toBe('ann@contoso.com');
+    expect(await credentialRefresh(body.token)).toBe(MS_REFRESH);
+
+    const redeem = microsoft.calls[0]?.body as Record<string, string>;
+    expect(redeem).toMatchObject({ grant_type: 'authorization_code', code: 'the-code' });
+    expect(await pkceChallenge(redeem.code_verifier ?? '')).toBe(challenge);
+  });
+
+  it('refuses an address from another sign-in', async () => {
+    const { app, microsoft } = setup();
+    const { handle } = await start(app);
+    const res = await post(app, '/api/signin/redirect/finish', {
+      handle,
+      url: 'http://localhost/?code=c&state=other',
+    });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({
+      error: 'That address belongs to another sign-in. Use the newest one.',
+    });
+    expect(microsoft.calls).toHaveLength(0);
+  });
+
+  it('refuses an expired or forged handle', async () => {
+    const { app } = setup();
+    const res = await post(app, '/api/signin/redirect/finish', {
+      handle: 'nope',
+      url: 'http://localhost/?code=c&state=s',
+    });
+    expect(await res.json()).toEqual({ error: 'This sign-in has expired. Start again.' });
+  });
+
+  it('explains an address without a code', async () => {
+    const { app } = setup();
+    const { handle } = await start(app);
+    const res = await post(app, '/api/signin/redirect/finish', {
+      handle,
+      url: 'http://localhost/?error=access_denied&error_description=User+cancelled',
+    });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'Microsoft refused the sign-in: User cancelled' });
+  });
+
+  it('fails when the account cannot be read', async () => {
+    const { app } = setup(() => graphError(403, 'ErrorAccessDenied', 'no'));
+    const { handle, state } = await start(app);
+    const res = await post(app, '/api/signin/redirect/finish', {
+      handle,
+      url: `http://localhost/?code=c&state=${state}`,
+    });
+    expect(res.status).toBe(502);
+  });
+
+  it('names the account by its address when it has no display name', async () => {
+    const { app } = setup(() => ({ mail: 'x@example.com' }));
+    const { handle, state } = await start(app);
+    const res = await post(app, '/api/signin/redirect/finish', {
+      handle,
+      url: `http://localhost/?code=c&state=${state}`,
+    });
+    expect((await res.json<SignInResult>()).account).toEqual({
+      name: 'x@example.com',
+      email: 'x@example.com',
+    });
+  });
+});
+
+describe('sign-in edges', () => {
+  it('names an account with neither address nor name by nothing', async () => {
+    const { app } = setup(() => ({}));
+    const started = await (await post(app, '/api/signin/redirect')).json<RedirectStartResponse>();
+    const state = new URL(started.authorizeUrl).searchParams.get('state') ?? '';
+    const res = await post(app, '/api/signin/redirect/finish', {
+      handle: started.handle,
+      url: `http://localhost/?code=c&state=${state}`,
+    });
+    expect((await res.json<SignInResult>()).account).toEqual({ name: '', email: '' });
+  });
+
+  it('rejects a finish request that is not JSON', async () => {
+    const { app } = setup();
+    expect((await app.request('/api/signin/redirect/finish', { method: 'POST', body: 'x' })).status).toBe(
+      400,
+    );
+  });
+});
