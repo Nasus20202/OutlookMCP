@@ -1,6 +1,7 @@
+import type { Provider } from '@outlook-mcp/shared';
 import { Hono } from 'hono';
 
-import type { AppConfig } from './config.ts';
+import type { AppConfig, ProviderConfig } from './config.ts';
 import { clientInfo } from './http/client-info.ts';
 import type { AppEnv } from './http/context.ts';
 import { errorHandler, jsonError } from './http/errors.ts';
@@ -25,21 +26,47 @@ export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
   const logger = deps.logger ?? silentLogger;
   const fetchImpl = deps.fetch ?? fetch.bind(globalThis);
   const sealer = new Sealer(config.tokenSecret);
-  const identity = new MicrosoftIdentity({ fetch: fetchImpl, logger, client: config.microsoft });
+  const clients = new Map(config.providers.map((client) => [client.id, client]));
+  const clientFor = (provider: Provider): ProviderConfig => {
+    const client = clients.get(provider);
+    if (!client) throw new Error(`No sign-in configured for ${provider}`);
+    return client;
+  };
+  const identities = new Map<Provider, MicrosoftIdentity>();
+  const identityFor = (provider: Provider): MicrosoftIdentity => {
+    let identity = identities.get(provider);
+    if (!identity) {
+      identity = new MicrosoftIdentity({ fetch: fetchImpl, logger, client: clientFor(provider) });
+      identities.set(provider, identity);
+    }
+    return identity;
+  };
 
   return new Hono<AppEnv>()
     .use(clientInfo())
     .use(requestLogger(logger))
     .route(
       '/',
-      mcpRoutes({ endpoint: createMcpEndpoint({ fetch: fetchImpl, logger, identity }), logger, sealer }),
+      mcpRoutes({
+        endpoint: createMcpEndpoint({ fetch: fetchImpl, logger, identityFor }),
+        logger,
+        sealer,
+      }),
     )
-    .route('/', apiRoutes({ microsoft: config.microsoft }))
+    .route('/', apiRoutes({ providers: config.providers, defaultProvider: config.defaultProvider }))
     .route(
       '/',
-      signInRoutes({ sealer, identity, redirectUri: config.microsoft.redirectUri, fetch: fetchImpl, logger }),
+      signInRoutes({
+        sealer,
+        identityFor,
+        redirectUriFor: (provider) => clientFor(provider).redirectUri,
+        providers: config.providers.map((p) => p.id),
+        defaultProvider: config.defaultProvider,
+        fetch: fetchImpl,
+        logger,
+      }),
     )
-    .route('/', oauthRoutes({ sealer, identity, logger }))
+    .route('/', oauthRoutes({ sealer, identityFor, logger }))
     .notFound((c) => c.json(jsonError('Not found'), 404))
     .onError(errorHandler(logger));
 }

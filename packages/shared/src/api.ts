@@ -1,10 +1,25 @@
 // Request and response bodies of the HTTP API used by the web UI.
 
-export interface ConfigResponse {
-  /** The name Microsoft's consent screen shows for the app users sign in with. */
+import type { Provider } from './providers.ts';
+
+/** One sign-in provider, as the setup page offers it. */
+export interface ProviderOption {
+  id: Provider;
+  /** Short name the page shows. */
+  label: string;
+  /** The app name Microsoft's consent screen shows for it. */
   clientName: string;
+  /** When to pick it. */
+  note: string;
   /** Where Microsoft sends the browser after a browser sign-in: the address the user pastes back. */
   redirectUri: string;
+}
+
+export interface ConfigResponse {
+  /** The providers the user can sign in with, in the order to offer them. */
+  providers: ProviderOption[];
+  /** The provider picked when the user has not chosen one. */
+  defaultProvider: Provider;
 }
 
 export interface SchemaProperty {
@@ -49,6 +64,11 @@ export interface Account {
 export interface SignInResult {
   token: string;
   account: Account;
+}
+
+/** The provider a sign-in request is for. */
+export interface ProviderRequest {
+  provider: Provider;
 }
 
 /** A device-code sign-in started: what the user types where, and an opaque handle to poll with. */

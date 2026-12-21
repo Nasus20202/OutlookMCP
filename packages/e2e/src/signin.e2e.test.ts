@@ -18,17 +18,36 @@ describe('signing in on the setup page', () => {
     expect(profile.email).toBe(ALICE.email);
   });
 
-  it('asks Microsoft for the loopback redirect, with PKCE, as the configured client', async () => {
+  it('asks Microsoft for the default provider’s client and redirect, with PKCE', async () => {
     const res = await postJson(world.worker, '/api/signin/redirect', {});
     const { authorizeUrl } = (await res.json()) as RedirectStartResponse;
     const url = new URL(authorizeUrl);
     expect(url.host).toBe('login.microsoftonline.com');
-    expect(url.searchParams.get('client_id')).toBe('e2e-client');
+    expect(url.searchParams.get('client_id')).toBe('e2e-outlook-client');
     expect(url.searchParams.get('redirect_uri')).toBe(
-      'msauth://com.microsoft.office.outlook/fcg80qvoM1YMKJZibjBwQcDfOno%3D',
+      'https://login.microsoftonline.com/common/oauth2/nativeclient',
     );
     expect(url.searchParams.get('code_challenge_method')).toBe('S256');
     expect(url.searchParams.get('scope')).toContain('https://graph.microsoft.com/Mail.ReadWrite');
+  });
+
+  it('uses the Thunderbird client when the user picks it, and its token keeps working', async () => {
+    const res = await postJson(world.worker, '/api/signin/redirect', { provider: 'thunderbird' });
+    const { authorizeUrl, handle } = (await res.json()) as RedirectStartResponse;
+    const url = new URL(authorizeUrl);
+    expect(url.searchParams.get('client_id')).toBe('e2e-thunderbird-client');
+    expect(url.searchParams.get('redirect_uri')).toBe('http://localhost');
+
+    const pasted = world.microsoft.signInAtAuthorizeUrl(authorizeUrl, ALICE);
+    const done = await postJson(world.worker, '/api/signin/redirect/finish', { handle, url: pasted });
+    expect(done.status).toBe(200);
+    const { token } = (await done.json()) as { token: string };
+    world.microsoft.requests.length = 0;
+    expect((await McpClient.bearer(world.worker, token).json<{ email: string }>('get_profile')).email).toBe(
+      ALICE.email,
+    );
+    // The refresh token is traded with the client that issued it.
+    expect(world.microsoft.requests[0]?.body).toMatchObject({ client_id: 'e2e-thunderbird-client' });
   });
 
   it('a code cannot be redeemed twice', async () => {

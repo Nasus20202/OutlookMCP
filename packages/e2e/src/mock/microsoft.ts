@@ -134,7 +134,10 @@ export class MockMicrosoft {
   readonly #access = new Map<string, MockUser>();
   readonly #refresh = new Map<string, MockUser>();
   /** Authorization codes waiting to be redeemed: owner and PKCE challenge. */
-  readonly #codes = new Map<string, { user: MockUser; challenge: string; redirect: string }>();
+  readonly #codes = new Map<
+    string,
+    { user: MockUser; challenge: string; redirect: string; clientId: string }
+  >();
   /** Device codes: their owner once the user has signed in, null while pending. */
   readonly #devices = new Map<string, MockUser | null>();
   #nextId = 1;
@@ -174,12 +177,13 @@ export class MockMicrosoft {
   signInAtAuthorizeUrl(authorizeUrl: string, user: MockUser): string {
     const url = new URL(authorizeUrl);
     const code = token('code');
+    const redirect = url.searchParams.get('redirect_uri') ?? '';
     this.#codes.set(code, {
       user,
       challenge: url.searchParams.get('code_challenge') ?? '',
-      redirect: url.searchParams.get('redirect_uri') ?? '',
+      redirect,
+      clientId: url.searchParams.get('client_id') ?? '',
     });
-    const redirect = url.searchParams.get('redirect_uri') ?? '';
     const sep = redirect.includes('?') ? '&' : '?';
     return `${redirect}${sep}code=${code}&state=${url.searchParams.get('state')}&session_state=x`;
   }
@@ -258,6 +262,8 @@ export class MockMicrosoft {
           .digest('base64url');
         if (challenge !== pending.challenge || form.redirect_uri !== pending.redirect)
           return aadError('invalid_grant', 'AADSTS501481: The code verifier does not match.');
+        if (form.client_id !== pending.clientId)
+          return aadError('invalid_grant', 'AADSTS70000: The code was issued to another client.');
         return this.#tokens(pending.user);
       }
       case 'urn:ietf:params:oauth:grant-type:device_code': {

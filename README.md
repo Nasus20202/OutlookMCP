@@ -5,22 +5,30 @@ An [MCP](https://modelcontextprotocol.io) server for Outlook mail and calendar, 
 Microsoft 365 work or school accounts and personal Outlook.com accounts. It is stateless: every request carries an
 encrypted token, and nothing is stored.
 
-Users sign in with **Microsoft's own Outlook Mobile app** (client id `27922004-5251-4030-b22d-91ecd9a37ea4`), so
-no Azure app of your own is needed and organisations that require admin approval for third-party apps (such as
-universities) still allow it. The client, its endpoints, redirect address and scopes are all `vars` in
-`wrangler.jsonc` (see [Configuration](#configuration)). It is a public client with no secret. Its registered redirect
-URI is the app's own `msauth://com.microsoft.office.outlook/…` scheme (the Android package and signing hash), which
-nothing listens on, so the server offers two sign-ins that fit it:
+Users sign in with a **public Microsoft OAuth client**, and can pick between two on the setup page (or the
+`MICROSOFT_DEFAULT_PROVIDER` var):
+
+- **Outlook** (default): Microsoft's Office client (`d3590ed6-52b3-4102-aeff-aad2292ab01c`), redirecting to
+  `https://login.microsoftonline.com/common/oauth2/nativeclient`. Preauthorized for mail, calendar and contacts
+  write, allowed on tenants that require admin approval for third-party apps, and works with personal accounts.
+- **Thunderbird**: Mozilla Thunderbird's client (`9e5f94bc-e8a4-4e73-b8be-63364c29d753`), redirecting to
+  `http://localhost`. Full Graph scopes and personal accounts; some organisations block it.
+
+No Azure app of your own is needed. Each client's id, endpoints, redirect address and scopes are `vars` in
+`wrangler.jsonc` (`MICROSOFT_OUTLOOK_*`, `MICROSOFT_THUNDERBIRD_*`; see [Configuration](#configuration)); other
+public clients checked, with their ids and redirect URIs, are in [docs/microsoft-clients.md](docs/microsoft-clients.md).
+Both are public clients with no secret, and both redirect only to an address nothing listens on, so the server offers
+two sign-ins that fit them:
 
 - **Sign-in code** (device code flow): the page shows a short code to enter at microsoft.com/devicelogin and notices
   by itself when the user is done.
-- **Browser sign-in** (authorization code with PKCE): the user signs in, Microsoft sends the browser to
-  `msauth://com.microsoft.office.outlook/…?code=…` (which does not load), and the user pastes that address back.
+- **Browser sign-in** (authorization code with PKCE): the user signs in, Microsoft sends the browser to the client's
+  redirect address with `?code=…` (which does not load), and the user pastes that address back.
 
-Either way the server receives a Microsoft refresh token, seals it (AES-256-GCM) into its own token, and forgets it.
-Microsoft's consent screen names Outlook. This client accepts work or school accounts only; for personal Microsoft
-accounts, or an organisation that restricts even first-party apps, point the `MICROSOFT_*` vars at an app
-registration of your own (a public client with your redirect URI and device code flow enabled).
+Either way the server receives a Microsoft refresh token, seals it with the provider that issued it (AES-256-GCM)
+into its own token, and forgets it. Microsoft's consent screen names the chosen app ("Microsoft Office" or "Mozilla
+Thunderbird"). If an organisation restricts even these apps, point the `MICROSOFT_*` vars at an app registration of
+your own (a public client with your redirect URI and device code flow enabled).
 
 ## Connect an agent
 
@@ -68,17 +76,18 @@ Everything is set in `wrangler.jsonc`: `vars` for production, and the same again
 Preview inherits nothing (a test checks the two match). Locally, put them in `.dev.vars`. `TOKEN_SECRET` is a secret,
 not a var. None has a default in code: a missing or malformed one stops the Worker with a message naming it.
 
-| Variable                    | In `wrangler.jsonc`                                                    | Meaning                                                                           |
-| --------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `TOKEN_SECRET`              | secret                                                                 | 32+ random characters (`openssl rand -hex 32`); seals every token. Keep it stable |
-| `MICROSOFT_CLIENT_ID`       | `27922004-5251-4030-b22d-91ecd9a37ea4`                                 | the public OAuth client users sign in with (Outlook Mobile)                       |
-| `MICROSOFT_CLIENT_NAME`     | `Outlook`                                                              | the app name Microsoft's consent screen shows; the setup page repeats it          |
-| `MICROSOFT_AUTHORIZE_URL`   | `https://login.microsoftonline.com/common/oauth2/v2.0/authorize`       | authorization endpoint (https); pick the tenant here                              |
-| `MICROSOFT_TOKEN_URL`       | `https://login.microsoftonline.com/common/oauth2/v2.0/token`           | token endpoint (https)                                                            |
-| `MICROSOFT_DEVICE_CODE_URL` | `https://login.microsoftonline.com/common/oauth2/v2.0/devicecode`      | device code endpoint (https)                                                      |
-| `MICROSOFT_REDIRECT_URI`    | `msauth://com.microsoft.office.outlook/fcg80qvoM1YMKJZibjBwQcDfOno%3D` | where Microsoft sends the browser; the address users paste back                   |
-| `MICROSOFT_SCOPES`          | `offline_access` and the Graph permissions, space-separated            | what the sign-in asks for; `offline_access` is needed for a refresh token         |
-| `LOG_LEVEL`                 | `info`                                                                 | `debug` also logs successful Graph and sign-in calls                              |
+| Variable                                                 | In `wrangler.jsonc`                                            | Meaning                                                                               |
+| -------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `TOKEN_SECRET`                                           | secret                                                         | 32+ random characters (`openssl rand -hex 32`); seals every token. Keep it stable     |
+| `MICROSOFT_DEFAULT_PROVIDER`                             | `outlook`                                                      | `outlook` or `thunderbird`: the provider the setup page starts on                     |
+| `MICROSOFT_OUTLOOK_CLIENT_ID`                            | `d3590ed6-52b3-4102-aeff-aad2292ab01c`                         | Outlook provider: Microsoft Office client                                             |
+| `MICROSOFT_OUTLOOK_REDIRECT_URI`                         | `https://login.microsoftonline.com/common/oauth2/nativeclient` | Outlook provider: where Microsoft sends the browser; the address users paste back     |
+| `MICROSOFT_OUTLOOK_SCOPES`                               | `offline_access` and the Graph permissions, space-separated    | Outlook provider: what the sign-in asks for; `offline_access` yields a refresh token  |
+| `MICROSOFT_THUNDERBIRD_CLIENT_ID`                        | `9e5f94bc-e8a4-4e73-b8be-63364c29d753`                         | Thunderbird provider: Mozilla Thunderbird client                                      |
+| `MICROSOFT_THUNDERBIRD_REDIRECT_URI`                     | `http://localhost`                                             | Thunderbird provider: where Microsoft sends the browser; the address users paste back |
+| `MICROSOFT_THUNDERBIRD_SCOPES`                           | `offline_access` and the Graph permissions, space-separated    | Thunderbird provider: what the sign-in asks for                                       |
+| `MICROSOFT_<PROVIDER>_{AUTHORIZE,TOKEN,DEVICE_CODE}_URL` | `https://login.microsoftonline.com/common/oauth2/v2.0/…`       | endpoints of each provider (https); pick the tenant here                              |
+| `LOG_LEVEL`                                              | `info`                                                         | `debug` also logs successful Graph and sign-in calls                                  |
 
 After changing `wrangler.jsonc`, run `pnpm types` to regenerate the Worker's `Env` type.
 
@@ -95,7 +104,8 @@ Microsoft refresh token. Each request trades it for a Graph access token when a 
 | OAuth refresh token | 90 days, renewed at Microsoft on every refresh |
 
 The server cannot revoke a single token (rotating `TOKEN_SECRET` signs everyone out). A user revokes access by
-removing Outlook from their Microsoft account's apps, which makes every token they hold stop working.
+removing the app they signed in with (Microsoft Office or Mozilla Thunderbird) from their Microsoft account's apps,
+which makes every token they hold stop working.
 
 ### Logging
 

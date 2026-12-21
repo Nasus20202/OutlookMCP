@@ -1,4 +1,6 @@
-import type { AppConfig, MicrosoftClient } from './config.ts';
+import { Provider } from '@outlook-mcp/shared';
+
+import type { AppConfig, ProviderConfig } from './config.ts';
 
 /** A request the fake Microsoft received. */
 export interface RecordedCall {
@@ -63,9 +65,12 @@ export const graphError = (status: number, code: string, message: string) =>
   Response.json({ error: { code, message } }, { status });
 
 /** The client the tests sign in with: Microsoft's real endpoints (the fake answers them), another client id. */
-export const TEST_CLIENT: MicrosoftClient = {
-  clientId: 'test-client',
+export const TEST_CLIENT: ProviderConfig = {
+  id: Provider.Outlook,
+  label: 'Test Outlook',
   clientName: 'Test App',
+  note: 'For tests.',
+  clientId: 'test-client',
   authorizeUrl: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
   tokenUrl: 'https://login.microsoftonline.com/common/oauth2/v2.0/token',
   deviceCodeUrl: 'https://login.microsoftonline.com/common/oauth2/v2.0/devicecode',
@@ -73,11 +78,22 @@ export const TEST_CLIENT: MicrosoftClient = {
   scopes: ['offline_access', 'https://graph.microsoft.com/Mail.ReadWrite'],
 };
 
+/** A second provider, so tests can see which client a request went to. */
+export const TEST_THUNDERBIRD: ProviderConfig = {
+  ...TEST_CLIENT,
+  id: Provider.Thunderbird,
+  label: 'Test Thunderbird',
+  clientName: 'Other App',
+  clientId: 'other-client',
+  redirectUri: 'http://localhost:53682',
+};
+
 export const TEST_SECRET = 'a-secret-that-is-at-least-32-characters-long';
 
 export const testConfig = (overrides: Partial<AppConfig> = {}): AppConfig => ({
   tokenSecret: TEST_SECRET,
-  microsoft: TEST_CLIENT,
+  providers: [TEST_CLIENT, TEST_THUNDERBIRD],
+  defaultProvider: Provider.Outlook,
   logLevel: 'error',
   ...overrides,
 });

@@ -67,6 +67,32 @@ test.describe('setup page', () => {
     await expect(shown).toContainText(header.slice('Bearer '.length));
   });
 
+  test('lets the user pick the sign-in app, and the page follows the choice', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('radio', { name: /Outlook/ })).toBeChecked();
+    await expect(page.getByText('Microsoft will ask you to let')).toContainText('Microsoft Office');
+    await page.getByRole('radio', { name: /Thunderbird/ }).check();
+    await expect(page.getByText('Microsoft will ask you to let')).toContainText('Mozilla Thunderbird');
+
+    await page
+      .context()
+      .route('https://login.microsoftonline.com/**', (route) =>
+        route.fulfill({ contentType: 'text/html', body: '<title>Sign in</title>' }),
+      );
+    await page.getByRole('tab', { name: 'Browser sign-in' }).click();
+    const popup = page.waitForEvent('popup');
+    await page.getByRole('button', { name: 'Open Microsoft sign-in ↗' }).click();
+    const signInPage = await popup;
+    const url = new URL(signInPage.url());
+    expect(url.searchParams.get('client_id')).toBe('e2e-thunderbird-client');
+    expect(url.searchParams.get('redirect_uri')).toBe('http://localhost');
+    await signInPage.close();
+    await expect(page.getByLabel('Address after sign-in')).toHaveAttribute(
+      'placeholder',
+      'http://localhost?code=…',
+    );
+  });
+
   test('device-code sign-in: the page notices by itself when the user is done', async ({ page, stack }) => {
     await page.goto('/');
     await deviceSignIn(page, stack.microsoft, BOB);
@@ -85,7 +111,7 @@ test.describe('setup page', () => {
     await (await popup).close();
     await page
       .getByLabel('Address after sign-in')
-      .fill('msauth://com.microsoft.office.outlook/fcg80qvoM1YMKJZibjBwQcDfOno%3D?code=abc&state=wrong');
+      .fill('https://login.microsoftonline.com/common/oauth2/nativeclient?code=abc&state=wrong');
     await page.getByRole('button', { name: 'Finish sign-in' }).click();
     await expect(page.getByRole('alert')).toContainText('belongs to another sign-in');
   });

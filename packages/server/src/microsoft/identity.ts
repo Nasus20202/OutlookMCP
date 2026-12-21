@@ -1,6 +1,6 @@
 import * as z from 'zod/v4';
 
-import type { MicrosoftClient } from '../config.ts';
+import type { ProviderConfig } from '../config.ts';
 import type { Logger } from '../logger.ts';
 import { IdentityError, TransportError } from './errors.ts';
 
@@ -56,18 +56,18 @@ const MESSAGES: Record<string, string> = {
 export interface IdentityOptions {
   fetch: typeof fetch;
   logger: Logger;
-  client: MicrosoftClient;
+  client: ProviderConfig;
 }
 
 /**
  * Talks to the Microsoft identity platform (Entra ID v2) as the public client the server is configured with
- * (`MICROSOFT_*` in wrangler.jsonc: Microsoft Graph Command Line Tools). Being a public client, it has no secret: PKCE protects the browser flow, and the
- * refresh token is the credential everything else is derived from.
+ * (`MICROSOFT_<PROVIDER>_*` in wrangler.jsonc). Being a public client, it has no secret: PKCE protects the browser
+ * flow, and the refresh token is the credential everything else is derived from.
  */
 export class MicrosoftIdentity {
   readonly #fetch: typeof fetch;
   readonly #logger: Logger;
-  readonly #client: MicrosoftClient;
+  readonly #client: ProviderConfig;
   readonly #scope: string;
 
   constructor(options: IdentityOptions) {

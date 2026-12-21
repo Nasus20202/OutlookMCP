@@ -1,3 +1,4 @@
+import { Provider } from '@outlook-mcp/shared';
 import * as z from 'zod/v4';
 
 /** What each kind of sealed value contains. The kind is authenticated, so one cannot stand in for another. */
@@ -14,14 +15,21 @@ export const SealKind = {
   Refresh: 'refresh',
 } as const;
 
-/** The Microsoft refresh token every grant carries forward. */
-const grant = { refreshToken: z.string().min(1) };
+/** Which provider signed a user in; its refresh token is only valid with that provider's client. */
+const provider = z.enum([Provider.Outlook, Provider.Thunderbird]);
+
+/** The Microsoft refresh token every grant carries forward, and the provider that issued it. */
+const grant = { refreshToken: z.string().min(1), provider };
 
 export const credentialSeal = z.object(grant);
 
-export const deviceSeal = z.object({ deviceCode: z.string().min(1) });
+export const deviceSeal = z.object({ deviceCode: z.string().min(1), provider });
 
-export const redirectSeal = z.object({ verifier: z.string().min(43), state: z.string().min(1) });
+export const redirectSeal = z.object({
+  verifier: z.string().min(43),
+  state: z.string().min(1),
+  provider,
+});
 
 /** A registered client: the redirect URIs it may use. Sealed into the client id itself. */
 export const clientSeal = z.object({ redirectUris: z.array(z.string()).min(1) });

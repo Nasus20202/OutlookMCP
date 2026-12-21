@@ -1,4 +1,4 @@
-import type { ErrorResponse } from '@outlook-mcp/shared';
+import { type ErrorResponse, Provider } from '@outlook-mcp/shared';
 
 import { createApp } from './app.ts';
 import { createLogger } from './logger.ts';
@@ -26,8 +26,8 @@ export interface RpcResponse {
 }
 
 /** The token the setup page would hand out for `refresh`, sealed with the test secret. */
-export const credentialFor = (refresh = MS_REFRESH): Promise<string> =>
-  new Sealer(TEST_SECRET).seal(SealKind.Credential, { refreshToken: refresh }, Lifetime.Credential);
+export const credentialFor = (refresh = MS_REFRESH, provider: Provider = Provider.Outlook): Promise<string> =>
+  new Sealer(TEST_SECRET).seal(SealKind.Credential, { refreshToken: refresh, provider }, Lifetime.Credential);
 
 /** The app wired to a fake Microsoft whose Graph answers with `graph`, collecting its log lines. */
 export function setup(graph?: Responder, login?: Responder, config = testConfig()) {

@@ -1,16 +1,22 @@
-import type { ConfigResponse, ToolInfo, ToolsResponse } from '@outlook-mcp/shared';
+import type { ConfigResponse, Provider, ToolInfo, ToolsResponse } from '@outlook-mcp/shared';
 import { Hono } from 'hono';
 
-import type { MicrosoftClient } from '../config.ts';
+import type { ProviderConfig } from '../config.ts';
 import { toolCatalog } from '../tools/catalog.ts';
 
 const CACHE_SECONDS = 300;
 
 /** The read-only JSON API behind the setup page. */
-export function apiRoutes(deps: { microsoft: MicrosoftClient }): Hono {
+export function apiRoutes(deps: { providers: readonly ProviderConfig[]; defaultProvider: Provider }): Hono {
   const config: ConfigResponse = {
-    clientName: deps.microsoft.clientName,
-    redirectUri: deps.microsoft.redirectUri,
+    providers: deps.providers.map((p) => ({
+      id: p.id,
+      label: p.label,
+      clientName: p.clientName,
+      note: p.note,
+      redirectUri: p.redirectUri,
+    })),
+    defaultProvider: deps.defaultProvider,
   };
   // Built on first use: converting every tool schema costs CPU that /mcp requests never need.
   let catalog: ToolInfo[] | undefined;
