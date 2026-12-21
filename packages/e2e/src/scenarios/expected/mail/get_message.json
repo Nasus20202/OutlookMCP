@@ -1,0 +1,23 @@
+{
+  "id": "AAMk-msg-report",
+  "subject": "Quarterly report",
+  "from": "bob@contoso.com",
+  "to": ["alice@contoso.com"],
+  "received": "2025-03-04T09:00:00Z",
+  "unread": true,
+  "importance": "high",
+  "folder_id": "inbox",
+  "web_link": "https://outlook.office.com/mail/inbox/id/AAMk-msg-report",
+  "attachments": [
+    {
+      "id": "att-csv",
+      "name": "q1.csv",
+      "kind": "file",
+      "content_type": "text/csv",
+      "size_bytes": 21
+    }
+  ],
+  "body_format": "text",
+  "body": "Hi,\n\nthe numbers for Q1 are attached.\n\nBob",
+  "body_chars": 42
+}

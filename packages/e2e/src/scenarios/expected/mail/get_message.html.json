@@ -1,0 +1,13 @@
+{
+  "id": "AAMk-msg-lunch",
+  "subject": "Lunch on Friday?",
+  "from": "carol@fabrikam.com",
+  "to": ["alice@contoso.com"],
+  "cc": ["bob@contoso.com"],
+  "received": "2025-03-03T12:00:00Z",
+  "folder_id": "inbox",
+  "web_link": "https://outlook.office.com/mail/inbox/id/AAMk-msg-lunch",
+  "body_format": "text",
+  "body": "Shall we have lunch on Friday?",
+  "body_chars": 30
+}
