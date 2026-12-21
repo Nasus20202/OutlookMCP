@@ -41,6 +41,8 @@ const profile = z.object({
 
 export interface SignInDeps {
   sealer: Sealer;
+  /** Where Microsoft sends the browser after a browser sign-in. */
+  redirectUri: string;
   identity: MicrosoftIdentity;
   fetch: typeof fetch;
   logger: Logger;
@@ -69,7 +71,7 @@ export async function completeSignIn(deps: SignInDeps, tokens: TokenSet): Promis
  * sign-in in progress needs (the device code, or the PKCE verifier and state) travels sealed in a `handle`.
  *
  * - Device code: the user types a short code at microsoft.com/devicelogin; the page polls until it is done.
- * - Browser redirect: the user signs in and Microsoft sends them to `http://localhost/?code=…`, which does not
+ * - Browser redirect: the user signs in and Microsoft sends them to `MICROSOFT_REDIRECT_URI/?code=…`, which does not
  *   load; they paste that address back, and the code is redeemed with the verifier.
  */
 export function signInRoutes(deps: SignInDeps): Hono<AppEnv> {
@@ -115,7 +117,7 @@ export function signInRoutes(deps: SignInDeps): Hono<AppEnv> {
       const body = finishBody.parse(await c.req.json().catch(() => undefined));
       const pending = await sealer.open(SealKind.Redirect, body.handle, redirectSeal);
       if (!pending) throw new RedirectError('This sign-in has expired. Start again.');
-      const { code, state } = parseSignInRedirect(body.url);
+      const { code, state } = parseSignInRedirect(body.url, deps.redirectUri);
       if (state !== pending.state)
         throw new RedirectError('That address belongs to another sign-in. Use the newest one.');
       const result = await completeSignIn(deps, await identity.redeemCode(code, pending.verifier));

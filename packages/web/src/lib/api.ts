@@ -1,6 +1,7 @@
 import type {
   AuthorizeContextResponse,
   AuthorizeSubmitResponse,
+  ConfigResponse,
   DevicePollRequest,
   DevicePollResponse,
   DeviceStartResponse,
@@ -31,6 +32,9 @@ const postJson = <T>(url: string, body?: unknown) =>
     ...(body !== undefined && { body: JSON.stringify(body) }),
   });
 
+/** Which app users sign in to Microsoft with, and where the browser sign-in lands. */
+export const fetchConfig = () => request<ConfigResponse>('/api/config');
+
 export async function fetchTools(): Promise<ToolInfo[]> {
   return (await request<ToolsResponse>('/api/tools')).tools;
 }
@@ -41,7 +45,7 @@ export const startDeviceSignIn = () => postJson<DeviceStartResponse>('/api/signi
 export const pollDeviceSignIn = (handle: string) =>
   postJson<DevicePollResponse>('/api/signin/device/poll', { handle } satisfies DevicePollRequest);
 
-/** Starts a sign-in in the browser, which ends on an http://localhost address the user pastes back. */
+/** Starts a sign-in in the browser, which ends on the redirect address (see `fetchConfig`) the user pastes back. */
 export const startRedirectSignIn = () => postJson<RedirectStartResponse>('/api/signin/redirect');
 
 export const finishRedirectSignIn = (handle: string, url: string) =>

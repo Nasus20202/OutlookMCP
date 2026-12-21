@@ -1,12 +1,10 @@
-import { GRAPH_SCOPES, LOOPBACK_REDIRECT } from '@outlook-mcp/shared';
 import * as z from 'zod/v4';
 
+import type { MicrosoftClient } from '../config.ts';
 import type { Logger } from '../logger.ts';
 import { IdentityError, TransportError } from './errors.ts';
 
-const LOGIN_ORIGIN = 'https://login.microsoftonline.com';
 const DEVICE_GRANT = 'urn:ietf:params:oauth:grant-type:device_code';
-const SCOPE = GRAPH_SCOPES.join(' ');
 
 /** What a successful token request gives. Both tokens are secrets: never log them. */
 export interface TokenSet {
@@ -58,46 +56,47 @@ const MESSAGES: Record<string, string> = {
 export interface IdentityOptions {
   fetch: typeof fetch;
   logger: Logger;
-  tenant: string;
-  clientId: string;
+  client: MicrosoftClient;
 }
 
 /**
- * Talks to the Microsoft identity platform (Entra ID v2) as the public client the server is configured with:
- * Thunderbird's by default. Being a public client, it has no secret: PKCE protects the browser flow, and the
+ * Talks to the Microsoft identity platform (Entra ID v2) as the public client the server is configured with
+ * (`MICROSOFT_*` in wrangler.jsonc: Thunderbird's). Being a public client, it has no secret: PKCE protects the browser flow, and the
  * refresh token is the credential everything else is derived from.
  */
 export class MicrosoftIdentity {
   readonly #fetch: typeof fetch;
   readonly #logger: Logger;
-  readonly #base: string;
-  readonly #clientId: string;
+  readonly #client: MicrosoftClient;
+  readonly #scope: string;
 
   constructor(options: IdentityOptions) {
     this.#fetch = options.fetch;
     this.#logger = options.logger;
-    this.#base = `${LOGIN_ORIGIN}/${options.tenant}/oauth2/v2.0`;
-    this.#clientId = options.clientId;
+    this.#client = options.client;
+    this.#scope = options.client.scopes.join(' ');
   }
 
   /** Where to send the user's browser to sign in; Microsoft sends it back to the loopback address with a code. */
   authorizeUrl(challenge: string, state: string): string {
+    const url = new URL(this.#client.authorizeUrl);
     const params = new URLSearchParams({
-      client_id: this.#clientId,
+      client_id: this.#client.clientId,
       response_type: 'code',
-      redirect_uri: LOOPBACK_REDIRECT,
+      redirect_uri: this.#client.redirectUri,
       response_mode: 'query',
-      scope: SCOPE,
+      scope: this.#scope,
       code_challenge: challenge,
       code_challenge_method: 'S256',
       state,
       prompt: 'select_account',
     });
-    return `${this.#base}/authorize?${params.toString()}`;
+    for (const [key, value] of params) url.searchParams.set(key, value);
+    return url.toString();
   }
 
   async startDeviceCode(): Promise<DeviceCode> {
-    const body = await this.#post('devicecode', { scope: SCOPE });
+    const body = await this.#post(this.#client.deviceCodeUrl, { scope: this.#scope });
     const parsed = deviceBody.safeParse(body);
     if (!parsed.success) throw new TransportError('Microsoft sent an unexpected answer');
     const { device_code, user_code, verification_uri, expires_in, interval } = parsed.data;
@@ -129,20 +128,24 @@ export class MicrosoftIdentity {
       grant_type: 'authorization_code',
       code,
       code_verifier: verifier,
-      redirect_uri: LOOPBACK_REDIRECT,
-      scope: SCOPE,
+      redirect_uri: this.#client.redirectUri,
+      scope: this.#scope,
     });
   }
 
   /** A fresh access token (and a newer refresh token) for a refresh token. */
   refresh(refreshToken: string): Promise<TokenSet> {
-    return this.#token('refresh', { grant_type: 'refresh_token', refresh_token: refreshToken, scope: SCOPE });
+    return this.#token('refresh', {
+      grant_type: 'refresh_token',
+      refresh_token: refreshToken,
+      scope: this.#scope,
+    });
   }
 
   async #token(grant: string, fields: Record<string, string>): Promise<TokenSet> {
     const started = Date.now();
     try {
-      const parsed = tokenBody.safeParse(await this.#post('token', fields));
+      const parsed = tokenBody.safeParse(await this.#post(this.#client.tokenUrl, fields));
       if (!parsed.success) throw new TransportError('Microsoft sent no refresh token');
       const { access_token, refresh_token, expires_in } = parsed.data;
       this.#logger.debug(`microsoft token ${grant} ok`, { grant, ok: true, ms: Date.now() - started });
@@ -161,15 +164,15 @@ export class MicrosoftIdentity {
     }
   }
 
-  /** Posts a form to the identity platform; a JSON error body becomes an IdentityError. */
-  async #post(endpoint: string, fields: Record<string, string>): Promise<unknown> {
+  /** Posts a form to an endpoint of the identity platform; a JSON error body becomes an IdentityError. */
+  async #post(url: string, fields: Record<string, string>): Promise<unknown> {
     const send = this.#fetch;
     let response: Response;
     try {
-      response = await send(`${this.#base}/${endpoint}`, {
+      response = await send(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
-        body: new URLSearchParams({ client_id: this.#clientId, ...fields }),
+        body: new URLSearchParams({ client_id: this.#client.clientId, ...fields }),
       });
     } catch {
       throw new TransportError('Could not reach Microsoft');

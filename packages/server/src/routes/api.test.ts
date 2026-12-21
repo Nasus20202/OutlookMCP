@@ -2,15 +2,19 @@ import type { ConfigResponse, ToolsResponse } from '@outlook-mcp/shared';
 import { describe, expect, it } from 'vitest';
 
 import { setup } from '../app-test-utils.ts';
-import { testConfig } from '../test-utils.ts';
+import { TEST_CLIENT, testConfig } from '../test-utils.ts';
 import { ToolName } from '../tools/names.ts';
 
 describe('/api', () => {
-  it('GET /api/config names the tenant', async () => {
-    const { app } = setup(undefined, undefined, testConfig({ tenant: 'organizations' }));
+  it('GET /api/config tells the page which app users sign in with and where they land', async () => {
+    const microsoft = { ...TEST_CLIENT, clientName: 'Other App', redirectUri: 'http://127.0.0.1' };
+    const { app } = setup(undefined, undefined, testConfig({ microsoft }));
     const res = await app.request('/api/config');
     expect(res.headers.get('Cache-Control')).toBe('public, max-age=300');
-    expect(await res.json<ConfigResponse>()).toEqual({ tenant: 'organizations' });
+    expect(await res.json<ConfigResponse>()).toEqual({
+      clientName: 'Other App',
+      redirectUri: 'http://127.0.0.1',
+    });
   });
 
   it('GET /api/tools returns the catalog without needing a token', async () => {

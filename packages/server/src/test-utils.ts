@@ -1,4 +1,4 @@
-import type { AppConfig } from './config.ts';
+import type { AppConfig, MicrosoftClient } from './config.ts';
 
 /** A request the fake Microsoft received. */
 export interface RecordedCall {
@@ -62,12 +62,22 @@ export function fakeMicrosoft(
 export const graphError = (status: number, code: string, message: string) =>
   Response.json({ error: { code, message } }, { status });
 
+/** The client the tests sign in with: Microsoft's real endpoints (the fake answers them), another client id. */
+export const TEST_CLIENT: MicrosoftClient = {
+  clientId: 'test-client',
+  clientName: 'Test App',
+  authorizeUrl: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
+  tokenUrl: 'https://login.microsoftonline.com/common/oauth2/v2.0/token',
+  deviceCodeUrl: 'https://login.microsoftonline.com/common/oauth2/v2.0/devicecode',
+  redirectUri: 'http://localhost',
+  scopes: ['offline_access', 'https://graph.microsoft.com/Mail.ReadWrite'],
+};
+
 export const TEST_SECRET = 'a-secret-that-is-at-least-32-characters-long';
 
 export const testConfig = (overrides: Partial<AppConfig> = {}): AppConfig => ({
   tokenSecret: TEST_SECRET,
-  tenant: 'common',
-  clientId: 'test-client',
+  microsoft: TEST_CLIENT,
   logLevel: 'error',
   ...overrides,
 });

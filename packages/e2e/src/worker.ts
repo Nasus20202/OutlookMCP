@@ -4,6 +4,20 @@ const COMPATIBILITY_DATE = '2026-10-12';
 
 export const TOKEN_SECRET = 'e2e-token-secret-that-is-long-enough-0123456789';
 
+/** The sign-in settings, as wrangler.jsonc has them (a test checks), with a client id of the tests' own. */
+export const MicrosoftVars = {
+  MICROSOFT_CLIENT_ID: 'e2e-client',
+  MICROSOFT_CLIENT_NAME: 'Mozilla Thunderbird',
+  MICROSOFT_AUTHORIZE_URL: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
+  MICROSOFT_TOKEN_URL: 'https://login.microsoftonline.com/common/oauth2/v2.0/token',
+  MICROSOFT_DEVICE_CODE_URL: 'https://login.microsoftonline.com/common/oauth2/v2.0/devicecode',
+  MICROSOFT_REDIRECT_URI: 'http://localhost',
+  MICROSOFT_SCOPES:
+    'offline_access https://graph.microsoft.com/User.Read https://graph.microsoft.com/Mail.ReadWrite ' +
+    'https://graph.microsoft.com/Mail.Send https://graph.microsoft.com/Calendars.ReadWrite ' +
+    'https://graph.microsoft.com/Contacts.Read https://graph.microsoft.com/MailboxSettings.Read',
+};
+
 export interface LogLine {
   level: string;
   msg: string;
@@ -55,7 +69,7 @@ export async function startWorker(options: WorkerOptions): Promise<RunningWorker
           modulesRoot: options.bundleDir,
           compatibilityDate: COMPATIBILITY_DATE,
           compatibilityFlags: ['nodejs_compat'],
-          bindings: { TOKEN_SECRET, MICROSOFT_CLIENT_ID: 'e2e-client', LOG_LEVEL: 'debug', ...options.env },
+          bindings: { TOKEN_SECRET, ...MicrosoftVars, LOG_LEVEL: 'debug', ...options.env },
           outboundService: (request) => options.network.fetch(request),
         },
       ],

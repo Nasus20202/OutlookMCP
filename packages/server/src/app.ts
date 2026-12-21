@@ -25,12 +25,7 @@ export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
   const logger = deps.logger ?? silentLogger;
   const fetchImpl = deps.fetch ?? fetch.bind(globalThis);
   const sealer = new Sealer(config.tokenSecret);
-  const identity = new MicrosoftIdentity({
-    fetch: fetchImpl,
-    logger,
-    tenant: config.tenant,
-    clientId: config.clientId,
-  });
+  const identity = new MicrosoftIdentity({ fetch: fetchImpl, logger, client: config.microsoft });
 
   return new Hono<AppEnv>()
     .use(clientInfo())
@@ -39,8 +34,11 @@ export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
       '/',
       mcpRoutes({ endpoint: createMcpEndpoint({ fetch: fetchImpl, logger, identity }), logger, sealer }),
     )
-    .route('/', apiRoutes({ tenant: config.tenant }))
-    .route('/', signInRoutes({ sealer, identity, fetch: fetchImpl, logger }))
+    .route('/', apiRoutes({ microsoft: config.microsoft }))
+    .route(
+      '/',
+      signInRoutes({ sealer, identity, redirectUri: config.microsoft.redirectUri, fetch: fetchImpl, logger }),
+    )
     .route('/', oauthRoutes({ sealer, identity, logger }))
     .notFound((c) => c.json(jsonError('Not found'), 404))
     .onError(errorHandler(logger));

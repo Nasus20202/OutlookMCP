@@ -6,8 +6,9 @@ Microsoft 365 work or school accounts and personal Outlook.com accounts. It is s
 encrypted token, and nothing is stored.
 
 Users sign in with **Thunderbird's public Microsoft app registration** (client id
-`9e5f94bc-e8a4-4e73-b8be-63364c29d753`), so no Azure app of your own is needed. That client is a desktop app: Microsoft
-only redirects it to `http://localhost`, and it has no secret. The server therefore offers two sign-ins that fit it:
+`9e5f94bc-e8a4-4e73-b8be-63364c29d753`), so no Azure app of your own is needed. The client, its endpoints, redirect
+address and scopes are all `vars` in `wrangler.jsonc` (see [Configuration](#configuration)). That client is a desktop
+app: Microsoft only redirects it to `http://localhost`, and it has no secret. The server therefore offers two sign-ins that fit it:
 
 - **Sign-in code** (device code flow): the page shows a short code to enter at microsoft.com/devicelogin and notices
   by itself when the user is done.
@@ -16,8 +17,8 @@ only redirects it to `http://localhost`, and it has no secret. The server theref
 
 Either way the server receives a Microsoft refresh token, seals it (AES-256-GCM) into its own token, and forgets it.
 Microsoft's consent screen names Mozilla Thunderbird. Some organisations block unverified or third-party apps; then
-an admin has to allow it, or you point `MICROSOFT_CLIENT_ID` at an app registration of your own (a public client with
-`http://localhost` as a redirect URI and device code flow enabled).
+an admin has to allow it, or you point the `MICROSOFT_*` vars at an app registration of your own (a public client with
+your redirect URI and device code flow enabled).
 
 ## Connect an agent
 
@@ -61,14 +62,23 @@ encoded as single path segments, so no argument can reach another mailbox.
 
 ## Configuration
 
-Set `vars` in `wrangler.jsonc`, or in `.dev.vars` locally. `TOKEN_SECRET` is a secret, not a var.
+Everything is set in `wrangler.jsonc`: `vars` for production, and the same again under `previews.vars`, because a
+Preview inherits nothing (a test checks the two match). Locally, put them in `.dev.vars`. `TOKEN_SECRET` is a secret,
+not a var. None has a default in code: a missing or malformed one stops the Worker with a message naming it.
 
-| Variable              | Default                      | Meaning                                                                           |
-| --------------------- | ---------------------------- | --------------------------------------------------------------------------------- |
-| `TOKEN_SECRET`        | required                     | 32+ random characters (`openssl rand -hex 32`); seals every token. Keep it stable |
-| `MICROSOFT_TENANT`    | `common`                     | `common`, `organizations`, `consumers` or a tenant id                             |
-| `MICROSOFT_CLIENT_ID` | Thunderbird's (`9e5f94bc-…`) | the public client to sign in with                                                 |
-| `LOG_LEVEL`           | `info`                       | `debug` also logs successful Graph and sign-in calls                              |
+| Variable                    | In `wrangler.jsonc`                                               | Meaning                                                                           |
+| --------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `TOKEN_SECRET`              | secret                                                            | 32+ random characters (`openssl rand -hex 32`); seals every token. Keep it stable |
+| `MICROSOFT_CLIENT_ID`       | `9e5f94bc-e8a4-4e73-b8be-63364c29d753`                            | the public OAuth client users sign in with (Thunderbird's)                        |
+| `MICROSOFT_CLIENT_NAME`     | `Mozilla Thunderbird`                                             | the app name Microsoft's consent screen shows; the setup page repeats it          |
+| `MICROSOFT_AUTHORIZE_URL`   | `https://login.microsoftonline.com/common/oauth2/v2.0/authorize`  | authorization endpoint (https); pick the tenant here                              |
+| `MICROSOFT_TOKEN_URL`       | `https://login.microsoftonline.com/common/oauth2/v2.0/token`      | token endpoint (https)                                                            |
+| `MICROSOFT_DEVICE_CODE_URL` | `https://login.microsoftonline.com/common/oauth2/v2.0/devicecode` | device code endpoint (https)                                                      |
+| `MICROSOFT_REDIRECT_URI`    | `http://localhost`                                                | where Microsoft sends the browser; the address users paste back                   |
+| `MICROSOFT_SCOPES`          | `offline_access` and the Graph permissions, space-separated       | what the sign-in asks for; `offline_access` is needed for a refresh token         |
+| `LOG_LEVEL`                 | `info`                                                            | `debug` also logs successful Graph and sign-in calls                              |
+
+After changing `wrangler.jsonc`, run `pnpm types` to regenerate the Worker's `Env` type.
 
 ### Tokens
 
@@ -98,7 +108,7 @@ Needs Node 26.11 or newer (see `.node-version`) and [pnpm](https://pnpm.io) (`co
 
 ```sh
 pnpm install
-echo "TOKEN_SECRET=$(openssl rand -hex 32)" > .dev.vars
+echo "TOKEN_SECRET=$(openssl rand -hex 32)" > .dev.vars   # the MICROSOFT_* vars come from wrangler.jsonc
 pnpm dev            # Worker on :8787 + Vite on :5173; open :5173
 pnpm check          # ESLint, Prettier, typecheck, tests with 100% coverage (end-to-end tests included)
 pnpm test:browser   # Playwright tests of the setup and OAuth pages

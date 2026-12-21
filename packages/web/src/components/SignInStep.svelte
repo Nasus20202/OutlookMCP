@@ -1,9 +1,10 @@
 <script lang="ts">
   import type { DeviceStartResponse } from '@outlook-mcp/shared';
+  import { onMount } from 'svelte';
 
   import { finishRedirectSignIn, pollDeviceSignIn, startDeviceSignIn, startRedirectSignIn } from '../lib/api';
   import { waitForDevice } from '../lib/device';
-  import { session, signedIn } from '../lib/session.svelte';
+  import { loadConfig, session, signedIn } from '../lib/session.svelte';
 
   interface Props {
     /** Called once the user is signed in, with the token. */
@@ -25,6 +26,13 @@
   let pasted = $state('');
 
   const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+  const appName = $derived(session.config?.clientName ?? 'the app');
+  const redirectUri = $derived(session.config?.redirectUri ?? '');
+
+  onMount(() => {
+    loadConfig().catch((e: unknown) => (error = message(e)));
+  });
 
   function finish(result: { token: string; account: { name: string; email: string } }) {
     signedIn(result);
@@ -93,8 +101,8 @@
 <div class="space-y-4">
   <p class="muted">
     Sign in with your Microsoft account: work or school (Microsoft 365) or personal (Outlook.com, Hotmail).
-    The sign-in uses Thunderbird’s public app registration, so Microsoft will ask you to let
-    <strong>Mozilla Thunderbird</strong> read and write your mail and calendar.
+    Microsoft will ask you to let <strong>{appName}</strong> read and write your mail and calendar: this server
+    signs in with that app’s public registration.
   </p>
 
   <div class="tabs" role="tablist">
@@ -144,15 +152,15 @@
       </li>
       <li>Sign in and allow access.</li>
       <li>
-        Microsoft then sends you to an address starting with <code>http://localhost/?code=</code>, which does
-        not load: that is expected. Copy the whole address from the address bar and paste it below.
+        Microsoft then sends you to an address starting with <code>{redirectUri}/?code=</code>, which may not
+        load: that is expected. Copy the whole address from the address bar and paste it below.
       </li>
     </ol>
     <form class="space-y-3" onsubmit={finishBrowser}>
       <textarea
         rows="3"
         class="input"
-        placeholder="http://localhost/?code=…"
+        placeholder={`${redirectUri}/?code=…`}
         spellcheck="false"
         aria-label="Address after sign-in"
         bind:value={pasted}></textarea>

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   fetchAuthorizeContext,
+  fetchConfig,
   fetchTools,
   finishRedirectSignIn,
   pollDeviceSignIn,
@@ -34,6 +35,14 @@ describe('fetchTools', () => {
   it('falls back to the status when the body is not JSON', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('boom', { status: 502 })));
     await expect(fetchTools()).rejects.toThrow('502');
+  });
+});
+
+describe('fetchConfig', () => {
+  it('reads the sign-in settings', async () => {
+    const fetchMock = mockFetch(200, { clientName: 'App', redirectUri: 'http://localhost' });
+    expect(await fetchConfig()).toEqual({ clientName: 'App', redirectUri: 'http://localhost' });
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/config');
   });
 });
 
