@@ -1,7 +1,8 @@
-import { buildWebApp, bundleWorker } from '../build.ts';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-/** Builds what ships (the Worker and the setup page); the worker processes read the paths from the environment. */
-export default function globalSetup(): void {
-  process.env.E2E_BUNDLE_DIR = bundleWorker();
-  process.env.E2E_WEB_DIR = buildWebApp();
-}
+import { browserSetup } from '@mcp-commons/e2e';
+
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
+
+export default browserSetup(REPO_ROOT);

@@ -1,7 +1,7 @@
+import { McpClient } from '@mcp-commons/e2e';
 import type { ToolsResponse } from '@outlook-mcp/shared';
 import type { Page } from '@playwright/test';
 
-import { McpClient } from '../mcp.ts';
 import { ALICE, BOB } from '../mock/microsoft.ts';
 import { expect, test } from './fixtures.ts';
 import { browserSignIn, deviceSignIn } from './signin.ts';
@@ -51,7 +51,7 @@ test.describe('setup page', () => {
     stack,
   }) => {
     await page.goto('/');
-    await browserSignIn(page, stack.microsoft, ALICE);
+    await browserSignIn(page, stack.network, ALICE);
     await expect(page.getByText(`✓ Signed in as ${ALICE.name} (${ALICE.email}).`)).toBeVisible();
 
     await page.getByRole('button', { name: 'Copy value' }).click();
@@ -95,7 +95,7 @@ test.describe('setup page', () => {
 
   test('device-code sign-in: the page notices by itself when the user is done', async ({ page, stack }) => {
     await page.goto('/');
-    await deviceSignIn(page, stack.microsoft, BOB);
+    await deviceSignIn(page, stack.network, BOB);
     await expect(page.getByText('Waiting for you to finish signing in…')).toBeVisible();
     await expect(page.getByText(`✓ Signed in as ${BOB.name}`)).toBeVisible({ timeout: 10_000 });
   });
@@ -112,7 +112,7 @@ test.describe('setup page', () => {
     await expect(page.getByText('Not approved yet')).toBeVisible();
     // The button waits one poll interval before it can be pressed again.
     await expect(page.getByRole('button', { name: 'Finish sign-in' })).toBeDisabled();
-    stack.microsoft.approveDevice(code, BOB);
+    stack.network.approveDevice(code, BOB);
     await expect(page.getByRole('button', { name: 'Finish sign-in' })).toBeEnabled({ timeout: 5_000 });
     await page.getByRole('button', { name: 'Finish sign-in' }).click();
     await expect(page.getByText(`✓ Signed in as ${BOB.name}`)).toBeVisible({ timeout: 10_000 });

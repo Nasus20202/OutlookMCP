@@ -1,7 +1,7 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { expectMatchesFile } from '../expected.ts';
+import { expectMatchesFile } from '@mcp-commons/e2e';
 
 /** Where the expected responses live: `expected/<area>/<name>.json`, or `.md` for a tool that answers in text. */
 const EXPECTED = join(dirname(fileURLToPath(import.meta.url)), 'expected');

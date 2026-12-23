@@ -2,16 +2,23 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import {
+  type FakeModel,
+  McpClient,
+  run,
+  type RunResult,
+  type Stack,
+  startFakeModel,
+  startStack,
+  type Step,
+} from '@mcp-commons/e2e';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
-import { type Stack, startStack } from '../browser/stack.ts';
 import { signIn as signInOnPage } from '../helpers.ts';
-import { McpClient } from '../mcp.ts';
-import { ALICE } from '../mock/microsoft.ts';
+import { ALICE, MockMicrosoft } from '../mock/microsoft.ts';
+import { MicrosoftVars, TOKEN_SECRET } from '../worker.ts';
 import { type ClientDriver, DRIVERS, installed } from './drivers.ts';
-import { type FakeModel, startFakeModel, type Step } from './fake-model.ts';
 import { approveAuthorization, authorizationUrl } from './oauth.ts';
-import { run, type RunResult } from './run.ts';
 
 /*
  * The verification matrix: each coding-agent CLI (rows) is pointed at the real Worker over HTTP, once with the
@@ -85,7 +92,7 @@ const environment = (driver: ClientDriver, setup: Parameters<ClientDriver['env']
 
 describe.each(MATRIX)('$name', ({ driver, auth }) => {
   const version = installed(driver.command);
-  let stack: Stack;
+  let stack: Stack<MockMicrosoft>;
   let model: FakeModel;
   let result: RunResult;
   let signIn: RunResult | undefined;
@@ -94,7 +101,7 @@ describe.each(MATRIX)('$name', ({ driver, auth }) => {
   let graphCalls: string[];
   let graphTokens: (string | null)[];
   /** Access tokens Microsoft issued during the run: only these may reach Graph. */
-  let token: string | undefined;
+  let credential: string | undefined;
 
   if (!version && REQUIRED) it('is installed', () => expect.fail(`${driver.command} is not on PATH`));
 
@@ -104,15 +111,21 @@ describe.each(MATRIX)('$name', ({ driver, auth }) => {
         home = mkdtempSync(join(tmpdir(), `mcp-client-${driver.command}-`));
         const cwd = join(home, 'work');
         mkdirSync(cwd);
-        stack = await startStack({ bundleDir: inject('bundleDir'), webDir: inject('webDir') });
+        stack = await startStack({
+          bundleDir: inject('bundleDir'),
+          webDir: inject('webDir'),
+          name: 'outlook-mcp',
+          network: () => new MockMicrosoft(),
+          env: { TOKEN_SECRET, ...MicrosoftVars },
+          oauth: false,
+        });
         model = await startFakeModel(driver.invoker, CASES);
-        token =
-          auth === 'token' ? (await signInOnPage(stack.worker, stack.microsoft, ALICE)).token : undefined;
-        const setup = { modelUrl: model.url, mcpUrl: `${stack.url}/mcp`, token, home };
+        credential =
+          auth === 'token' ? (await signInOnPage(stack.worker, stack.network, ALICE)).token : undefined;
+        const setup = { modelUrl: model.url, mcpUrl: `${stack.url}/mcp`, credential, home };
         const env = environment(driver, setup);
 
         if (auth === 'oauth' && driver.login) {
-          await driver.login.prepare?.(setup);
           let approval: Promise<void> | undefined;
           signIn = await run(driver.login.command ?? driver.command, driver.login.args(setup), {
             env,
@@ -121,16 +134,16 @@ describe.each(MATRIX)('$name', ({ driver, auth }) => {
             openStdin: true,
             onOutput: (output) => {
               const url = authorizationUrl(output);
-              if (url && !approval) approval = approveAuthorization(url, stack.microsoft);
+              if (url && !approval) approval = approveAuthorization(url, stack.network);
             },
           });
           await approval;
           await driver.login.cleanup?.(setup);
         }
-        stack.microsoft.requests.length = 0;
+        stack.network.requests.length = 0;
 
         result = await run(driver.command, driver.args(setup), { env, cwd, timeoutMs: RUN_TIMEOUT_MS });
-        const graph = stack.microsoft.requests.filter((r) => r.host === 'graph');
+        const graph = stack.network.requests.filter((r) => r.host === 'graph');
         graphCalls = graph.map((r) => `${r.method} ${r.path}`);
         graphTokens = graph.map((r) => r.authorization);
       },
@@ -159,7 +172,7 @@ describe.each(MATRIX)('$name', ({ driver, auth }) => {
     });
 
     it.skipIf(!driver.listsAllTools)('is offered every tool the server has', async () => {
-      const credential = (await signInOnPage(stack.worker, stack.microsoft, ALICE)).token;
+      const credential = (await signInOnPage(stack.worker, stack.network, ALICE)).token;
       const served = (await McpClient.bearer(stack.worker, credential).listTools()).map((tool) => tool.name);
       expect(served.length).toBeGreaterThan(CASES.length);
       expect([...model.transcript.offered].sort()).toEqual(served.sort());
@@ -167,7 +180,7 @@ describe.each(MATRIX)('$name', ({ driver, auth }) => {
 
     it('acts as the signed-in user, with tokens Microsoft issued to them', () => {
       expect(graphCalls.length).toBeGreaterThan(0);
-      for (const authorization of graphTokens) expect(stack.microsoft.ownerOf(authorization)).toBe(ALICE);
+      for (const authorization of graphTokens) expect(stack.network.ownerOf(authorization)).toBe(ALICE);
     });
 
     describe.each(CASES)('$tool', (step) => {

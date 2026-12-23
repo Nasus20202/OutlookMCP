@@ -1,9 +1,10 @@
+import type { RunningWorker } from '@mcp-commons/e2e';
 import { afterAll, beforeAll, beforeEach, inject } from 'vitest';
 
 import { SCENARIO_GRAPH, SCENARIO_LOGIN } from '../microsoft/docker.ts';
 import { ContainerNetwork } from '../microsoft/forward.ts';
 import { sendToContainer } from '../microsoft/http.ts';
-import { type RunningWorker, startWorker } from '../worker.ts';
+import { startWorker } from '../worker.ts';
 
 export interface Scenario {
   worker: RunningWorker;

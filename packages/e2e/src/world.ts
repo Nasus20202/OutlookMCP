@@ -1,7 +1,8 @@
+import type { RunningWorker } from '@mcp-commons/e2e';
 import { afterAll, beforeAll, beforeEach, inject } from 'vitest';
 
 import { MockMicrosoft } from './mock/microsoft.ts';
-import { type RunningWorker, startWorker } from './worker.ts';
+import { startWorker } from './worker.ts';
 
 export interface World {
   worker: RunningWorker;

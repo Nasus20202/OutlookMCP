@@ -1,8 +1,8 @@
+import { McpClient } from '@mcp-commons/e2e';
 import type { DevicePollResponse, DeviceStartResponse, RedirectStartResponse } from '@outlook-mcp/shared';
 import { describe, expect, it } from 'vitest';
 
 import { postJson, signIn } from './helpers.ts';
-import { McpClient } from './mcp.ts';
 import { ALICE, BOB } from './mock/microsoft.ts';
 import { useWorld } from './world.ts';
 

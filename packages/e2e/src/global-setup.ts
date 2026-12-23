@@ -1,14 +1,8 @@
-import type { TestProject } from 'vitest/node';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-import { bundleWorker } from './build.ts';
+import { workerSetup } from '@mcp-commons/e2e';
 
-declare module 'vitest' {
-  export interface ProvidedContext {
-    /** Directory with the bundled Worker (`worker.js`). */
-    bundleDir: string;
-  }
-}
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 
-export default function setup(project: TestProject): void {
-  project.provide('bundleDir', bundleWorker());
-}
+export default workerSetup(REPO_ROOT);
