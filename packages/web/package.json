@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@outlook-mcp/shared": "workspace:*",
-    "svelte": "5.62.0"
+    "svelte": "5.63.0"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "7.3.3",
