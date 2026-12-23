@@ -243,6 +243,9 @@ importers:
         specifier: 4.23.16
         version: 4.23.16
     devDependencies:
+      '@mcp-commons/e2e':
+        specifier: github:Nasus20202/MCPCommons#semver:^1.16.0&path:/packages/e2e
+        version: https://codeload.github.com/Nasus20202/MCPCommons/tar.gz/8087ded53c05165b431bf131e2844074a400c758#path:/packages/e2e(@playwright/test@1.66.1)(miniflare@5.20261216.0(@types/node@26.6.12))(vitest@5.1.2)
       '@playwright/test':
         specifier: 1.66.1
         version: 1.66.1
@@ -256,8 +259,8 @@ importers:
   packages/server:
     dependencies:
       '@mcp-commons/worker':
-        specifier: github:Nasus20202/MCPCommons#semver:^1.14.0&path:/packages/worker
-        version: https://codeload.github.com/Nasus20202/MCPCommons/tar.gz/6beee55b1b92727845e12195aa83c354ff513d38#path:/packages/worker(@modelcontextprotocol/server@2.6.0)(hono@5.0.3)(zod@4.6.7)
+        specifier: github:Nasus20202/MCPCommons#semver:^1.16.0&path:/packages/worker
+        version: https://codeload.github.com/Nasus20202/MCPCommons/tar.gz/8087ded53c05165b431bf131e2844074a400c758#path:/packages/worker(@modelcontextprotocol/server@2.6.0)(hono@5.0.3)(zod@4.6.7)
       '@modelcontextprotocol/server':
         specifier: 2.6.0
         version: 2.6.0
@@ -275,6 +278,9 @@ importers:
 
   packages/web:
     dependencies:
+      '@mcp-commons/web':
+        specifier: github:Nasus20202/MCPCommons#semver:^1.16.0&path:/packages/web
+        version: https://codeload.github.com/Nasus20202/MCPCommons/tar.gz/8087ded53c05165b431bf131e2844074a400c758#path:/packages/web(svelte@5.63.0(@typescript-eslint/types@8.76.0))
       '@outlook-mcp/shared':
         specifier: workspace:*
         version: link:../shared
@@ -800,8 +806,22 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@mcp-commons/worker@https://codeload.github.com/Nasus20202/MCPCommons/tar.gz/6beee55b1b92727845e12195aa83c354ff513d38#path:/packages/worker':
-    resolution: {gitHosted: true, integrity: sha512-5G8JwAT2OoHktJEGO3HS/8n+zNYLDhDee2CXy6htsJ3Hiy/RBrUg9bJSRsvvvLNST4ph8Qu38ObbKbUzRZ3RUQ==, path: /packages/worker, tarball: https://codeload.github.com/Nasus20202/MCPCommons/tar.gz/6beee55b1b92727845e12195aa83c354ff513d38}
+  '@mcp-commons/e2e@https://codeload.github.com/Nasus20202/MCPCommons/tar.gz/8087ded53c05165b431bf131e2844074a400c758#path:/packages/e2e':
+    resolution: {gitHosted: true, integrity: sha512-QJBkiYLURfBBJpWhmQu5DxywzQP6H0Ht6T8SGQF4hc4tmZwp4Ku0mYSfU3T7VjalFE0cNGyk24ObINfPR9/p9g==, path: /packages/e2e, tarball: https://codeload.github.com/Nasus20202/MCPCommons/tar.gz/8087ded53c05165b431bf131e2844074a400c758}
+    version: 0.1.0
+    peerDependencies:
+      '@playwright/test': 1.66.1
+      miniflare: 5.20261216.0
+      vitest: 5.1.2
+
+  '@mcp-commons/web@https://codeload.github.com/Nasus20202/MCPCommons/tar.gz/8087ded53c05165b431bf131e2844074a400c758#path:/packages/web':
+    resolution: {gitHosted: true, integrity: sha512-QJBkiYLURfBBJpWhmQu5DxywzQP6H0Ht6T8SGQF4hc4tmZwp4Ku0mYSfU3T7VjalFE0cNGyk24ObINfPR9/p9g==, path: /packages/web, tarball: https://codeload.github.com/Nasus20202/MCPCommons/tar.gz/8087ded53c05165b431bf131e2844074a400c758}
+    version: 0.1.0
+    peerDependencies:
+      svelte: ^5.0.0
+
+  '@mcp-commons/worker@https://codeload.github.com/Nasus20202/MCPCommons/tar.gz/8087ded53c05165b431bf131e2844074a400c758#path:/packages/worker':
+    resolution: {gitHosted: true, integrity: sha512-QJBkiYLURfBBJpWhmQu5DxywzQP6H0Ht6T8SGQF4hc4tmZwp4Ku0mYSfU3T7VjalFE0cNGyk24ObINfPR9/p9g==, path: /packages/worker, tarball: https://codeload.github.com/Nasus20202/MCPCommons/tar.gz/8087ded53c05165b431bf131e2844074a400c758}
     version: 0.1.0
     peerDependencies:
       '@modelcontextprotocol/server': 2.6.0
@@ -2689,7 +2709,17 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@mcp-commons/worker@https://codeload.github.com/Nasus20202/MCPCommons/tar.gz/6beee55b1b92727845e12195aa83c354ff513d38#path:/packages/worker(@modelcontextprotocol/server@2.6.0)(hono@5.0.3)(zod@4.6.7)':
+  '@mcp-commons/e2e@https://codeload.github.com/Nasus20202/MCPCommons/tar.gz/8087ded53c05165b431bf131e2844074a400c758#path:/packages/e2e(@playwright/test@1.66.1)(miniflare@5.20261216.0(@types/node@26.6.12))(vitest@5.1.2)':
+    dependencies:
+      '@playwright/test': 1.66.1
+      miniflare: 5.20261216.0(@types/node@26.6.12)
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
+
+  '@mcp-commons/web@https://codeload.github.com/Nasus20202/MCPCommons/tar.gz/8087ded53c05165b431bf131e2844074a400c758#path:/packages/web(svelte@5.63.0(@typescript-eslint/types@8.76.0))':
+    dependencies:
+      svelte: 5.63.0(@typescript-eslint/types@8.76.0)
+
+  '@mcp-commons/worker@https://codeload.github.com/Nasus20202/MCPCommons/tar.gz/8087ded53c05165b431bf131e2844074a400c758#path:/packages/worker(@modelcontextprotocol/server@2.6.0)(hono@5.0.3)(zod@4.6.7)':
     dependencies:
       '@modelcontextprotocol/server': 2.6.0
       hono: 5.0.3

@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 
+import type { RunningWorker } from '@mcp-commons/e2e';
 import type { SignInResult } from '@outlook-mcp/shared';
 
 import type { MockMicrosoft, MockUser } from './mock/microsoft.ts';
-import type { RunningWorker } from './worker.ts';
 
 const json = (body: unknown): RequestInit => ({
   method: 'POST',

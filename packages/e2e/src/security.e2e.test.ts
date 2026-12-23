@@ -1,7 +1,7 @@
+import { McpClient } from '@mcp-commons/e2e';
 import { describe, expect, it } from 'vitest';
 
 import { signIn } from './helpers.ts';
-import { McpClient } from './mcp.ts';
 import { ALICE } from './mock/microsoft.ts';
 import { useWorld } from './world.ts';
 

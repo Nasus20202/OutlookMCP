@@ -1,7 +1,7 @@
+import { McpClient, textOf, type ToolListing } from '@mcp-commons/e2e';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { signIn } from './helpers.ts';
-import { McpClient, textOf, type ToolListing } from './mcp.ts';
 import { ALICE } from './mock/microsoft.ts';
 import { useWorld } from './world.ts';
 

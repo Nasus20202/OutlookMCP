@@ -1,19 +1,22 @@
 import { createHash } from 'node:crypto';
 
+import { McpClient, type Stack } from '@mcp-commons/e2e';
 import type { Page } from '@playwright/test';
 
-import { McpClient } from '../mcp.ts';
-import { ALICE } from '../mock/microsoft.ts';
+import { ALICE, type MockMicrosoft } from '../mock/microsoft.ts';
 import { expect, test } from './fixtures.ts';
 import { browserSignIn, deviceSignIn } from './signin.ts';
-import type { Stack } from './stack.ts';
 
 const VERIFIER = 'b'.repeat(64);
 /** Where the connector would receive the code: a loopback address, which OAuth allows over plain http. */
 const CALLBACK_PATH = '/connector/callback';
 
 /** Registers a client and starts an authorization for it, as a connector does. */
-async function startAuthorization(page: Page, stack: Stack, redirectUri = `${stack.url}${CALLBACK_PATH}`) {
+async function startAuthorization(
+  page: Page,
+  stack: Stack<MockMicrosoft>,
+  redirectUri = `${stack.url}${CALLBACK_PATH}`,
+) {
   const registered = await page.request.post('/oauth/register', {
     data: { redirect_uris: [`${stack.url}${CALLBACK_PATH}`], client_name: 'Browser test' },
   });
@@ -53,7 +56,7 @@ test('a user signs in to Microsoft on the consent page and the connector gets wo
   await expect(page.getByText('127.0.0.1').first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Allow access' })).toBeDisabled();
 
-  await browserSignIn(page, stack.microsoft, ALICE);
+  await browserSignIn(page, stack.network, ALICE);
   await expect(page.getByText(`✓ Signed in as ${ALICE.name}`)).toBeVisible();
   await page.getByRole('button', { name: 'Allow access' }).click();
   await page.waitForURL(`**${CALLBACK_PATH}?*`);
@@ -68,7 +71,7 @@ test('a user signs in to Microsoft on the consent page and the connector gets wo
 
 test('works with a device-code sign-in too', async ({ page, stack }) => {
   await startAuthorization(page, stack);
-  await deviceSignIn(page, stack.microsoft, ALICE);
+  await deviceSignIn(page, stack.network, ALICE);
   await expect(page.getByRole('button', { name: 'Allow access' })).toBeEnabled({ timeout: 10_000 });
   await page.getByRole('button', { name: 'Allow access' }).click();
   await page.waitForURL(`**${CALLBACK_PATH}?*`);

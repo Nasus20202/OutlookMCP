@@ -1,9 +1,12 @@
 <script lang="ts">
-  import { MASK, mcpEndpoint, TOKEN_PLACEHOLDER } from '../lib/constants';
+  import CopyButton from '@mcp-commons/web/components/CopyButton.svelte';
+  import ExampleList from '@mcp-commons/web/components/ExampleList.svelte';
+  import { MASK, mcpEndpoint } from '@mcp-commons/web/lib/constants.ts';
+  import { headerExamples, oauthExamples } from '@mcp-commons/web/lib/snippets.ts';
+
+  import { TOKEN_PLACEHOLDER } from '../lib/constants';
   import { chosenProvider, session } from '../lib/session.svelte';
-  import { headerExamples, oauthExamples } from '../lib/snippets';
-  import CopyButton from './CopyButton.svelte';
-  import ExampleList from './ExampleList.svelte';
+  import { snippetConfig } from '../lib/snippets';
   import SignInStep from './SignInStep.svelte';
 
   const endpoint = mcpEndpoint();
@@ -41,7 +44,7 @@
     </p>
     <details class="mt-3">
       <summary class="link cursor-pointer text-sm">Config examples</summary>
-      <div class="mt-3"><ExampleList shown={oauthExamples()} /></div>
+      <div class="mt-3"><ExampleList shown={oauthExamples(snippetConfig)} /></div>
     </details>
   </section>
 
@@ -69,8 +72,8 @@
       <summary class="link cursor-pointer text-sm">Config examples</summary>
       <div class="mt-3">
         <ExampleList
-          shown={headerExamples(shownToken)}
-          copy={headerExamples(realToken)}
+          shown={headerExamples(snippetConfig, { credential: shownToken })}
+          copy={headerExamples(snippetConfig, { credential: realToken })}
           copyDisabled={!hasToken}
         />
       </div>
