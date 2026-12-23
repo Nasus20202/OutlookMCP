@@ -190,8 +190,7 @@
     <button
       role="tab"
       aria-selected={tab === 'device'}
-      class="tab"
-      class:tab-active={tab === 'device'}
+      class={['tab', { 'tab-active': tab === 'device' }]}
       onclick={() => choose('device')}
     >
       Sign-in code
@@ -199,8 +198,7 @@
     <button
       role="tab"
       aria-selected={tab === 'browser'}
-      class="tab"
-      class:tab-active={tab === 'browser'}
+      class={['tab', { 'tab-active': tab === 'browser' }]}
       onclick={() => choose('browser')}
     >
       Browser sign-in
