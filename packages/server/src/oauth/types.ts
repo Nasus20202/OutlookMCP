@@ -1,18 +1,18 @@
+import { SealKind as SharedSealKind } from '@mcp-commons/worker';
 import { Provider } from '@outlook-mcp/shared';
 import * as z from 'zod/v4';
 
+export { clientSeal } from '@mcp-commons/worker';
+
 /** What each kind of sealed value contains. The kind is authenticated, so one cannot stand in for another. */
 export const SealKind = {
+  ...SharedSealKind,
   /** The token the setup page hands out for agents to send as a header. */
   Credential: 'credential',
   /** A device-code sign-in in progress. */
   Device: 'device',
   /** A browser sign-in in progress: its PKCE verifier and state. */
   Redirect: 'redirect',
-  Client: 'client',
-  Code: 'code',
-  Access: 'access',
-  Refresh: 'refresh',
 } as const;
 
 /** Which provider signed a user in; its refresh token is only valid with that provider's client. */
@@ -30,9 +30,6 @@ export const redirectSeal = z.object({
   state: z.string().min(1),
   provider,
 });
-
-/** A registered client: the redirect URIs it may use. Sealed into the client id itself. */
-export const clientSeal = z.object({ redirectUris: z.array(z.string()).min(1) });
 
 export const codeSeal = z.object({
   ...grant,
