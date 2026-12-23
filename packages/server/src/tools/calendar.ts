@@ -249,17 +249,16 @@ export const CALENDAR_TOOLS = [
         $top: 100,
         $select: 'id,name,color,isDefaultCalendar,canEdit,owner',
       });
-      return {
-        calendars: result.value.map((c) =>
-          compact({
-            id: c.id,
-            name: c.name,
-            default: c.isDefaultCalendar ? true : undefined,
-            read_only: c.canEdit === false ? true : undefined,
-            owner: c.owner?.address,
-          }),
-        ),
-      };
+      const calendars = result.value.map((c) =>
+        compact({
+          id: c.id,
+          name: c.name,
+          default: c.isDefaultCalendar ? true : undefined,
+          read_only: c.canEdit === false ? true : undefined,
+          owner: c.owner?.address,
+        }),
+      );
+      return { total: calendars.length, count: calendars.length, calendars };
     },
   }),
   defineTool({
@@ -292,9 +291,12 @@ export const CALENDAR_TOOLS = [
         input.cursor,
         zonePrefer(input.time_zone),
       );
+      const events = result.value.map(summarizeEvent);
       return compact({
         time_zone: input.time_zone,
-        events: result.value.map(summarizeEvent),
+        total: events.length,
+        count: events.length,
+        events,
         next_cursor: nextCursor(result),
       });
     },
@@ -461,18 +463,21 @@ export const CALENDAR_TOOLS = [
         },
         prefer: zonePrefer(input.time_zone),
       });
+      const schedules = result.value.map((s) =>
+        compact({
+          person: s.scheduleId,
+          availability: s.availabilityView,
+          busy: s.scheduleItems?.map((i) =>
+            compact({ status: i.status, start: time(i.start), end: time(i.end), subject: i.subject }),
+          ),
+          error: s.error?.message,
+        }),
+      );
       return {
         time_zone: input.time_zone,
-        schedules: result.value.map((s) =>
-          compact({
-            person: s.scheduleId,
-            availability: s.availabilityView,
-            busy: s.scheduleItems?.map((i) =>
-              compact({ status: i.status, start: time(i.start), end: time(i.end), subject: i.subject }),
-            ),
-            error: s.error?.message,
-          }),
-        ),
+        total: schedules.length,
+        count: schedules.length,
+        schedules,
       };
     },
   }),

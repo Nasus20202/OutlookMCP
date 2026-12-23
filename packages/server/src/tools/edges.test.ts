@@ -15,6 +15,8 @@ describe('list_messages edges', () => {
       ],
     }));
     expect(await toolJson(app, ToolName.ListMessages)).toEqual({
+      total: 2,
+      count: 2,
       messages: [
         { id: 'a', subject: '(no subject)' },
         { id: 'b', subject: 'S', draft: true },
