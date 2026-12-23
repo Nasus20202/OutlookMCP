@@ -161,8 +161,11 @@ async function listMessages(graph: GraphClient, input: z.output<typeof listMessa
     query,
     input.cursor,
   );
+  const messages = result.value.map(summarize);
   return compact({
-    messages: result.value.map(summarize),
+    total: messages.length,
+    count: messages.length,
+    messages,
     next_cursor: nextCursor(result),
   });
 }
@@ -279,17 +282,16 @@ export const MAIL_TOOLS = [
         $top: 250,
         $select: 'id,displayName,parentFolderId,childFolderCount,unreadItemCount,totalItemCount',
       });
-      return {
-        folders: result.value.map((f) =>
-          compact({
-            id: f.id,
-            name: f.displayName,
-            unread: f.unreadItemCount,
-            total: f.totalItemCount,
-            child_folder_count: f.childFolderCount === 0 ? undefined : f.childFolderCount,
-          }),
-        ),
-      };
+      const folders = result.value.map((f) =>
+        compact({
+          id: f.id,
+          name: f.displayName,
+          unread: f.unreadItemCount,
+          total: f.totalItemCount,
+          child_folder_count: f.childFolderCount === 0 ? undefined : f.childFolderCount,
+        }),
+      );
+      return { total: folders.length, count: folders.length, folders };
     },
   }),
   defineTool({

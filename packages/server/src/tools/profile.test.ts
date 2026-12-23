@@ -61,6 +61,8 @@ describe('list_contacts', () => {
   it('lists contacts by name', async () => {
     const { app, microsoft } = setup(() => ({ value: [CONTACT, { id: 'c2' }] }));
     expect(await toolJson(app, ToolName.ListContacts)).toEqual({
+      total: 2,
+      count: 2,
       contacts: [
         {
           id: 'c1',

@@ -51,12 +51,16 @@ describe('list_mail_folders', () => {
       }),
     );
     expect(await toolJson(app, ToolName.ListMailFolders)).toEqual({
+      total: 2,
+      count: 2,
       folders: [
         { id: 'f1', name: 'Inbox', unread: 3, total: 10, child_folder_count: 2 },
         { id: 'f2', name: 'Drafts', unread: 0, total: 1 },
       ],
     });
     expect(await toolJson(app, ToolName.ListMailFolders, { parent_id: 'f1' })).toEqual({
+      total: 1,
+      count: 1,
       folders: [{ id: 'f3', name: 'Projects' }],
     });
     expect(microsoft.graphCalls().every((c) => c.method === 'GET')).toBe(true);
@@ -76,6 +80,8 @@ describe('list_messages', () => {
   it('summarizes messages of the inbox, newest first', async () => {
     const { app, microsoft } = list();
     expect(await toolJson(app, ToolName.ListMessages)).toEqual({
+      total: 1,
+      count: 1,
       messages: [
         {
           id: 'msg-1',

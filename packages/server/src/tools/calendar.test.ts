@@ -52,6 +52,8 @@ describe('list_calendars', () => {
       }),
     );
     expect(await toolJson(app, ToolName.ListCalendars)).toEqual({
+      total: 2,
+      count: 2,
       calendars: [
         { id: 'c1', name: 'Calendar', default: true, owner: 'ann@example.com' },
         { id: 'c2', name: 'Team', read_only: true },
@@ -86,6 +88,8 @@ describe('list_events', () => {
     });
     expect(result).toEqual({
       time_zone: 'Europe/Warsaw',
+      total: 2,
+      count: 2,
       events: [
         {
           id: 'ev-1',
@@ -391,6 +395,8 @@ describe('get_schedule', () => {
       }),
     ).toEqual({
       time_zone: 'UTC',
+      total: 2,
+      count: 2,
       schedules: [
         {
           person: 'bob@example.com',

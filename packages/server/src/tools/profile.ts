@@ -93,17 +93,20 @@ export const PROFILE_TOOLS = [
       if (input.search === undefined) query.$orderby = 'displayName';
       else query.$search = `"${input.search.replaceAll('"', '')}"`;
       const result = await fetchPage<GraphContact>(graph, CONTACT_LISTS, '/me/contacts', query, input.cursor);
+      const contacts = result.value.map((c) =>
+        compact({
+          id: c.id,
+          name: c.displayName,
+          emails: c.emailAddresses?.map((e) => e.address).filter((a): a is string => Boolean(a)),
+          company: c.companyName ?? undefined,
+          job_title: c.jobTitle ?? undefined,
+          phones: [c.mobilePhone, ...(c.businessPhones ?? [])].filter((p): p is string => Boolean(p)),
+        }),
+      );
       return compact({
-        contacts: result.value.map((c) =>
-          compact({
-            id: c.id,
-            name: c.displayName,
-            emails: c.emailAddresses?.map((e) => e.address).filter((a): a is string => Boolean(a)),
-            company: c.companyName ?? undefined,
-            job_title: c.jobTitle ?? undefined,
-            phones: [c.mobilePhone, ...(c.businessPhones ?? [])].filter((p): p is string => Boolean(p)),
-          }),
-        ),
+        total: contacts.length,
+        count: contacts.length,
+        contacts,
         next_cursor: nextCursor(result),
       });
     },
