@@ -1,12 +1,10 @@
+import { registerTools as sharedRegisterTools, type ToolErrors } from '@mcp-commons/worker';
 import type { McpServer } from '@modelcontextprotocol/server';
 
 import { GraphError, IdentityError, TransportError } from '../microsoft/errors.ts';
-import type { ToolContent, ToolContext, ToolDefinition } from './define.ts';
+import type { ToolContext } from './define.ts';
 import { Effect, ToolError } from './define.ts';
 import { TOOLS } from './definitions.ts';
-
-/** A tool call slower than this is logged as a warning. */
-const SLOW_MS = 5000;
 
 /** MCP annotations for a tool's effect. Everything reaches outside (the user's mailbox), and nothing is idempotent but reads. */
 export function annotationsFor(effect: Effect) {
@@ -18,64 +16,43 @@ export function annotationsFor(effect: Effect) {
   };
 }
 
+/** How the shared registry recognises Microsoft's errors, for the logs and for what the model is told. */
+export const errors: ToolErrors = {
+  kind: (error) => {
+    if (error instanceof GraphError) return error.code;
+    if (error instanceof IdentityError) return `signin_${error.code}`;
+    if (error instanceof TransportError) return 'transport';
+    if (error instanceof ToolError) return 'bad_arguments';
+    return 'internal';
+  },
+  isReportable: (error): error is Error =>
+    error instanceof GraphError ||
+    error instanceof IdentityError ||
+    error instanceof TransportError ||
+    error instanceof ToolError,
+};
+
 /** Registers every tool on `server`; each call acts on behalf of the caller `context.graph` is bound to. */
 export function registerTools(server: McpServer, context: ToolContext): void {
-  for (const tool of TOOLS) {
-    server.registerTool(
-      tool.name,
-      { description: tool.description, inputSchema: tool.input, annotations: annotationsFor(tool.effect) },
-      (args) => runTool(tool, context, args),
-    );
-  }
-}
-
-/** A short, non-sensitive label for why a tool failed, for the logs. */
-function failureKind(error: unknown): string {
-  if (error instanceof GraphError) return error.code;
-  if (error instanceof IdentityError) return `signin_${error.code}`;
-  if (error instanceof TransportError) return 'transport';
-  if (error instanceof ToolError) return 'bad_arguments';
-  return 'internal';
-}
-
-/** How much a result weighs, to spot tools whose output is too big for a model. */
-function sizeOf(content: ToolContent[]): number {
-  return content.reduce((sum, block) => {
-    if (block.type === 'text') return sum + block.text.length;
-    return sum + (block.type === 'resource' ? block.resource.blob.length : block.data.length);
-  }, 0);
-}
-
-async function runTool(tool: ToolDefinition, context: ToolContext, args: unknown) {
-  const { logger } = context;
-  const started = Date.now();
-  try {
-    const content = await tool.execute(context, args);
-    const ms = Date.now() - started;
-    const chars = sizeOf(content);
-    const fields = { tool: tool.name, effect: tool.effect, ok: true, chars, ms };
-    if (ms >= SLOW_MS) logger.warn(`tool ${tool.name} ok but slow ${ms}ms`, fields);
-    else logger.info(`tool ${tool.name} ok ${ms}ms`, fields);
-    return { content };
-  } catch (error) {
-    const kind = failureKind(error);
-    const ms = Date.now() - started;
-    logger.info(`tool ${tool.name} failed (${kind}) ${ms}ms`, {
-      tool: tool.name,
-      ok: false,
-      error: kind,
-      ms,
-    });
-    // Errors from Microsoft are meaningful to the model; anything else is a bug we must not leak.
-    if (
-      error instanceof GraphError ||
-      error instanceof IdentityError ||
-      error instanceof TransportError ||
-      error instanceof ToolError
-    ) {
-      return { isError: true, content: [{ type: 'text' as const, text: error.message }] };
-    }
-    logger.error('tool failed unexpectedly', { tool: tool.name, error: String(error) });
-    return { isError: true, content: [{ type: 'text' as const, text: 'Internal error' }] };
-  }
+  // The shared registry only passes the context through; Outlook's carries `graph` rather than `client`.
+  const shared = context as unknown as Parameters<typeof sharedRegisterTools>[1];
+  // Outlook describes a tool by its effect (read/write/destructive); the registry wants the MCP kind.
+  const definitions = TOOLS.map((tool) => ({
+    ...tool,
+    kind: {
+      readOnly: tool.effect === Effect.Read,
+      destructive: tool.effect === Effect.Destructive,
+      idempotent: tool.effect === Effect.Read,
+    },
+  }));
+  sharedRegisterTools<unknown>(
+    server,
+    shared,
+    definitions as unknown as Parameters<typeof sharedRegisterTools>[2],
+    errors,
+    {
+      annotationsFor: (tool) => annotationsFor((tool as unknown as { effect: Effect }).effect),
+      logFields: (tool) => ({ effect: (tool as unknown as { effect: Effect }).effect }),
+    },
+  );
 }

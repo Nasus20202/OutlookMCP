@@ -1,14 +1,11 @@
+import { limitResult as sharedLimitResult, type ToolContent, type ToolKind } from '@mcp-commons/worker';
 import type * as z from 'zod/v4';
 
 import type { Logger } from '../logger.ts';
 import type { GraphClient } from '../microsoft/graph.ts';
 import type { ToolName } from './names.ts';
 
-/** One block of a tool result, as MCP clients receive it. */
-export type ToolContent =
-  | { type: 'text'; text: string }
-  | { type: 'image'; data: string; mimeType: string }
-  | { type: 'resource'; resource: { uri: string; mimeType?: string; blob: string } };
+export type { ToolContent, ToolKind };
 
 /** What a tool run may use: Microsoft Graph as the caller, and a logger already tagged with the caller. */
 export interface ToolContext {
@@ -73,33 +70,15 @@ export function defineTool<Schema extends z.ZodObject>(spec: ToolSpec<Schema>): 
   };
 }
 
-/**
- * The most characters of JSON a tool returns. Clients cut a tool result at about 25,000 tokens (roughly 100,000
- * characters), and a cut they make leaves the model without a word about what is missing.
- */
-export const MAX_RESULT_CHARS = 80_000;
+export { MAX_RESULT_CHARS } from '@mcp-commons/worker';
 
-/** A result longer than {@link MAX_RESULT_CHARS}, cut there, saying so and how to ask for less. */
-export function limitResult(text: string): string {
-  if (text.length <= MAX_RESULT_CHARS) return text;
-  const wrap = (shown: number) =>
-    JSON.stringify({
-      truncated: true,
-      total_chars: text.length,
-      shown_chars: shown,
-      note:
-        'This result is longer than a client can usually take, so only its beginning is shown (`partial`, cut ' +
-        'mid-way). Ask for less: a smaller `limit`, a narrower time range or search, or `max_chars`.',
-      partial: text.slice(0, shown),
-    });
-  let shown = MAX_RESULT_CHARS - 500;
-  let out = wrap(shown);
-  while (out.length > MAX_RESULT_CHARS) {
-    shown -= out.length - MAX_RESULT_CHARS + 100;
-    out = wrap(shown);
-  }
-  return out;
-}
+/** A result longer than the shared cap, cut there, saying so and how to ask for less. */
+export const limitResult = (text: string): string =>
+  sharedLimitResult(
+    text,
+    'This result is longer than a client can usually take, so only its beginning is shown (`partial`, cut ' +
+      'mid-way). Ask for less: a smaller `limit`, a narrower time range or search, or `max_chars`.',
+  );
 
 export const jsonContent = (data: unknown): ToolContent[] => [
   { type: 'text', text: limitResult(JSON.stringify(data ?? { ok: true })) },
