@@ -71,7 +71,7 @@ export function createMcpEndpoint(deps: McpEndpointDeps): McpEndpoint {
         kind === 'access'
           ? () => Promise.resolve(token)
           : async () => {
-              return (await deps.identityFor(provider!).refresh(token)).accessToken;
+              return (await deps.identityFor(provider).refresh(token)).accessToken;
             },
     });
     const server = new McpServer(
