@@ -1,7 +1,7 @@
+import { tokenFingerprint } from '@mcp-commons/worker';
 import { describe, expect, it } from 'vitest';
 
 import { callTool, credentialFor, MCP_HEADERS, readReply, rpc, setup, toolJson } from './app-test-utils.ts';
-import { tokenFingerprint } from './http/client-info.ts';
 import { Sealer } from './oauth/sealer.ts';
 import { SealKind } from './oauth/types.ts';
 import {

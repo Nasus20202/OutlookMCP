@@ -1,3 +1,4 @@
+import type { AppEnv } from '@mcp-commons/worker';
 import { RedirectError } from '@outlook-mcp/shared';
 import { Hono } from 'hono';
 import { describe, expect, it } from 'vitest';
@@ -5,7 +6,6 @@ import * as z from 'zod/v4';
 
 import { createLogger } from '../logger.ts';
 import { GraphError, IdentityError, TransportError } from '../microsoft/errors.ts';
-import type { AppEnv } from './context.ts';
 import { errorHandler, HttpError } from './errors.ts';
 
 function answer(error: Error) {

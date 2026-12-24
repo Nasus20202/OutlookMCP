@@ -1,11 +1,10 @@
+import { type AppEnv, requestLogger } from '@mcp-commons/worker';
 import type { Provider } from '@outlook-mcp/shared';
 import { Hono } from 'hono';
 
 import type { AppConfig, ProviderConfig } from './config.ts';
 import { clientInfo } from './http/client-info.ts';
-import type { AppEnv } from './http/context.ts';
 import { errorHandler, jsonError } from './http/errors.ts';
-import { requestLogger } from './http/request-logger.ts';
 import { type Logger, silentLogger } from './logger.ts';
 import { createMcpEndpoint } from './mcp.ts';
 import { MicrosoftIdentity } from './microsoft/identity.ts';
