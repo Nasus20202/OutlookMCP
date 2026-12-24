@@ -248,7 +248,7 @@ importers:
     devDependencies:
       '@mcp-commons/e2e':
         specifier: github:Nasus20202/MCPCommons#semver:^1.17.0&path:/packages/e2e
-        version: https://codeload.github.com/Nasus20202/MCPCommons/tar.gz/95fe03883c087e9e9fef6c8569cbe9f6045ed2ef#path:/packages/e2e(@playwright/test@1.66.1)(miniflare@5.20261217.0(@types/node@26.6.12))(vitest@5.1.2)
+        version: https://codeload.github.com/Nasus20202/MCPCommons/tar.gz/95fe03883c087e9e9fef6c8569cbe9f6045ed2ef#path:/packages/e2e(@playwright/test@1.66.1)(miniflare@5.20261217.1(@types/node@26.6.12))(vitest@5.1.2)
       '@playwright/test':
         specifier: 1.66.1
         version: 1.66.1
@@ -256,8 +256,8 @@ importers:
         specifier: 26.6.12
         version: 26.6.12
       miniflare:
-        specifier: 5.20261217.0
-        version: 5.20261217.0(@types/node@26.6.12)
+        specifier: 5.20261217.1
+        version: 5.20261217.1(@types/node@26.6.12)
 
   packages/server:
     dependencies:
@@ -1871,6 +1871,15 @@ packages:
       kerberos:
         optional: true
 
+  miniflare@5.20261217.1:
+    resolution: {integrity: sha512-xNIKST4w1j9IE/NVn+WCTErvaoPL7MhU+SWT/yEg04roRe7DhbwrS7dktBoX7RAMH5Sl4kdO/uX1edZnnQNAQQ==}
+    engines: {node: '>=22.19.0'}
+    peerDependencies:
+      kerberos: ^2.0.0
+    peerDependenciesMeta:
+      kerberos:
+        optional: true
+
   minimatch@11.0.20:
     resolution: {integrity: sha512-X7fy4MvfXcAfczUoo+PJm3HGgJQW6AeDXTjrfTSj3CQe7kWrSP34FataWix0jI5+nyhWFoLtnP9nuyKWjpOqhw==}
     engines: {node: 20 || >=22}
@@ -2718,10 +2727,10 @@ snapshots:
 
   '@mcp-commons/config@https://codeload.github.com/Nasus20202/MCPCommons/tar.gz/95fe03883c087e9e9fef6c8569cbe9f6045ed2ef#path:/packages/config': {}
 
-  '@mcp-commons/e2e@https://codeload.github.com/Nasus20202/MCPCommons/tar.gz/95fe03883c087e9e9fef6c8569cbe9f6045ed2ef#path:/packages/e2e(@playwright/test@1.66.1)(miniflare@5.20261217.0(@types/node@26.6.12))(vitest@5.1.2)':
+  '@mcp-commons/e2e@https://codeload.github.com/Nasus20202/MCPCommons/tar.gz/95fe03883c087e9e9fef6c8569cbe9f6045ed2ef#path:/packages/e2e(@playwright/test@1.66.1)(miniflare@5.20261217.1(@types/node@26.6.12))(vitest@5.1.2)':
     dependencies:
       '@playwright/test': 1.66.1
-      miniflare: 5.20261217.0(@types/node@26.6.12)
+      miniflare: 5.20261217.1(@types/node@26.6.12)
       vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
 
   '@mcp-commons/web@https://codeload.github.com/Nasus20202/MCPCommons/tar.gz/95fe03883c087e9e9fef6c8569cbe9f6045ed2ef#path:/packages/web(svelte@5.63.0(@typescript-eslint/types@8.77.0))':
@@ -3642,6 +3651,22 @@ snapshots:
       mime-db: 1.52.0
 
   miniflare@5.20261217.0(@types/node@26.6.12):
+    dependencies:
+      '@cloudflare/workers-types': 5.20261217.1
+      '@cspotcode/source-map-support': 0.8.1
+      '@types/ws': 8.5.10
+      sharp: 0.35.5(@types/node@26.6.12)
+      undici: 8.13.1
+      workerd: 1.20261217.1
+      ws: 8.23.1
+      youch: 4.1.0-beta.10
+      zod: 4.6.6
+    transitivePeerDependencies:
+      - '@types/node'
+      - bufferutil
+      - utf-8-validate
+
+  miniflare@5.20261217.1(@types/node@26.6.12):
     dependencies:
       '@cloudflare/workers-types': 5.20261217.1
       '@cspotcode/source-map-support': 0.8.1
