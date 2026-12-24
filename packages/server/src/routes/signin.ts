@@ -1,3 +1,4 @@
+import { type AppEnv, limitBody } from '@mcp-commons/worker';
 import {
   type Account,
   type DevicePollResponse,
@@ -11,8 +12,6 @@ import {
 import { Hono } from 'hono';
 import * as z from 'zod/v4';
 
-import { limitBody } from '../http/body-limit.ts';
-import type { AppEnv } from '../http/context.ts';
 import type { Logger } from '../logger.ts';
 import { GraphError } from '../microsoft/errors.ts';
 import { GraphClient } from '../microsoft/graph.ts';

@@ -11,21 +11,23 @@ pnpm workspaces, TypeScript throughout (Node and pnpm versions are pinned in `.n
   pasted sign-in address). Consumed as source, no build step.
 - `packages/server`: the Worker. Entry `src/worker.ts`; Hono app in `app.ts`; MCP endpoint `mcp.ts`; `microsoft/`
   holds the identity client (`identity.ts`: device code, code + PKCE, refresh) and the Graph client (`graph.ts`);
-  `tools/`; `oauth/` (sealing) and `routes/` (`signin.ts` for the setup page, `oauth.ts` for MCP clients).
-- `packages/web`: Svelte 5 + Tailwind 4, built by Vite into `packages/web/dist` and served as static assets. Besides the
-  setup page it holds the OAuth consent screen at `/connect` (`/oauth/authorize` redirects there; `/oauth/request` and
-  `POST /oauth/authorize` are its JSON backend). `public/_headers` gives it a no-framing CSP.
-- `packages/e2e`: end-to-end tests. They run the bundled Worker in workerd (Miniflare) with the outbound network replaced
-  by a mock Microsoft (`src/mock/microsoft.ts`: identity platform and the Graph endpoints the tools use, one mailbox per
-  user). `src/worker.ts` boots it, `src/world.ts` is the per-suite setup, `src/helpers.ts` signs a user in the way the
-  page does. Browser tests (Playwright, `src/browser/*.spec.ts`, `pnpm test:browser`) drive the built setup page and
-  the consent page against the same stack; Microsoft's own sign-in page is stubbed and the mock issues the code.
-  Client tests (`src/clients/*.client.test.ts`, `pnpm test:clients`, a CI job per CLI) run the real Claude Code,
-  Codex and opencode CLIs against the Worker: a scripted model (`fake-model.ts`, one `Protocol` per model API) makes
-  each call the tools, with the token configured or signed in via OAuth (the real consent page in Chromium; Claude
-  Code's sign-in is driven through its terminal UI by `claude-login.py`, which needs python3). Rows are `drivers.ts`
-  entries; they are skipped when the CLI is not installed unless `E2E_REQUIRE_CLIENTS` is set. A new tool needs no
-  change there; add a `CASES` row only to cover a new kind of result.
+  `tools/`; `oauth/` (sealing, delegating to `@mcp-commons/worker`) and `routes/` (`signin.ts` for the setup page,
+  `oauth.ts` delegating OAuth 2.1 routes to `@mcp-commons/worker`).
+- `packages/web`: Svelte 5 + Tailwind 4, built by Vite into `packages/web/dist` and served as static assets, sharing
+  UI components and API helpers with `@mcp-commons/web`. Besides the setup page it holds the OAuth consent screen at
+  `/connect` (`/oauth/authorize` redirects there; `/oauth/request` and `POST /oauth/authorize` are its JSON backend).
+  `public/_headers` gives it a no-framing CSP.
+- `packages/e2e`: end-to-end tests, built on `@mcp-commons/e2e` harnesses. They run the bundled Worker in workerd
+  (Miniflare) with the outbound network replaced by a mock Microsoft (`src/mock/microsoft.ts`: identity platform and the
+  Graph endpoints the tools use, one mailbox per user). `src/worker.ts` boots it, `src/world.ts` is the per-suite
+  setup, `src/helpers.ts` signs a user in the way the page does. Browser tests (Playwright, `src/browser/*.spec.ts`,
+  `pnpm test:browser`) drive the built setup page and the consent page against the same stack; Microsoft's own sign-in
+  page is stubbed and the mock issues the code. Client tests (`src/clients/*.client.test.ts`, `pnpm test:clients`, a CI
+  job per CLI) run the real Claude Code, Codex and opencode CLIs against the Worker using the shared harness in
+  `@mcp-commons/e2e` (scripted model, CLI runners, and consent-page automation). Rows are `drivers.ts` entries; they
+  are skipped when the CLI is not installed unless `E2E_REQUIRE_CLIENTS` is set. A new tool needs no change there; add
+  a `CASES` row only to cover a new kind of result.
+- Shared tooling config (`eslint.config.js`, `prettier.config.js`, `tsconfig.base.json`) extends `@mcp-commons/config`.
 - `wrangler.jsonc`: `/mcp`, `/api/*`, `/oauth/*` and `/.well-known/*` run the Worker first; everything else is an asset.
 
 ## Commands
