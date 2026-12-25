@@ -9,7 +9,7 @@
     "typecheck": "svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
-    "@mcp-commons/web": "github:Nasus20202/MCPCommons#semver:1.80.0&path:/packages/web",
+    "@mcp-commons/web": "github:Nasus20202/MCPCommons#semver:1.81.0&path:/packages/web",
     "@outlook-mcp/shared": "workspace:*",
     "svelte": "5.63.0"
   },
