@@ -12,6 +12,6 @@
     "@outlook-mcp/shared": "workspace:*",
     "hono": "5.0.5",
     "zod": "4.6.7",
-    "@mcp-commons/worker": "github:Nasus20202/MCPCommons#semver:^1.17.0&path:/packages/worker"
+    "@mcp-commons/worker": "github:Nasus20202/MCPCommons#semver:1.80.0&path:/packages/worker"
   }
 }
