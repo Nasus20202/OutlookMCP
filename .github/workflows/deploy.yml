@@ -16,7 +16,7 @@ concurrency:
 jobs:
   deploy:
     name: Deploy
-    uses: Nasus20202/MCPCommons/.github/workflows/mcp-deploy.yml@fb0634927c0eddec3dd812413d6b42817fbe56e3 # 1.62.0
+    uses: Nasus20202/MCPCommons/.github/workflows/mcp-deploy.yml@0d51a614a55db2f3a91c5df34c6845f891495ff6 # 1.64.0
     with:
       e2e-package: '@outlook-mcp/e2e'
       e2e-label: 'a mock Microsoft Graph'
