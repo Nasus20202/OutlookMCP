@@ -47,7 +47,7 @@ describe('security', () => {
       'at-',
     ])
       expect(raw).not.toContain(text);
-    expect(raw).toContain('tool get_message ok');
+    expect(raw).toContain('[tool] get_message ok');
   });
 
   it('serves security headers on the consent page asset rules', async () => {
