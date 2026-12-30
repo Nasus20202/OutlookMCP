@@ -1,4 +1,4 @@
-import { type AppEnv, mcpClientFrom } from '@mcp-commons/worker';
+import { type AppEnv, mcpClientFrom, mcpMethodsFrom } from '@mcp-commons/worker';
 import { Hono } from 'hono';
 
 import { authenticate } from '../http/auth.ts';
@@ -16,11 +16,16 @@ export function mcpRoutes(deps: { endpoint: McpEndpoint; logger: Logger; sealer:
       resourceMetadataUrl: `${new URL(c.req.url).origin}${OAUTH_PATHS.resourceMetadata}/mcp`,
     });
     if (c.req.method === 'POST') {
-      const mcpClient = await c.req.raw
+      const body = await c.req.raw
         .clone()
         .json()
-        .then(mcpClientFrom, () => undefined);
-      if (mcpClient) logger.info('mcp client initialized', { ...c.get('client'), ...mcpClient });
+        .catch(() => undefined);
+      const methods = mcpMethodsFrom(body);
+      if (methods.length > 0) {
+        logger.debug(`[mcp] ${methods.join(', ')}`, { ...c.get('client'), methods });
+      }
+      const mcpClient = mcpClientFrom(body);
+      if (mcpClient) logger.info('[mcp] client initialized', { ...c.get('client'), ...mcpClient });
     }
     return endpoint.handle(c.req.raw, caller, { ...c.get('client') });
   });

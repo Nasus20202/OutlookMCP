@@ -31,7 +31,7 @@ describe('client identification in logs', () => {
       { 'User-Agent': 'claude-code/2.0.1' },
     );
     const lines = logs.map((l) => JSON.parse(l) as Record<string, unknown>);
-    expect(lines.find((l) => l.msg === 'mcp client initialized')).toMatchObject({
+    expect(lines.find((l) => l.msg === '[mcp] client initialized')).toMatchObject({
       clientName: 'claude-code',
       clientVersion: '2.0.1',
       userAgent: 'claude-code/2.0.1',
@@ -41,7 +41,7 @@ describe('client identification in logs', () => {
   it('does not log a client for requests other than initialize', async () => {
     const { app, logs } = setup();
     await rpc(app, 'tools/list');
-    expect(logs.join('\n')).not.toContain('mcp client initialized');
+    expect(logs.join('\n')).not.toContain('[mcp] client initialized');
   });
 });
 
@@ -173,7 +173,7 @@ describe('/mcp tools', () => {
     expect(body.result?.content?.[0]?.text).toBe('ErrorItemNotFound: The specified object was not found.');
     const line = logs
       .map((l) => JSON.parse(l) as Record<string, unknown>)
-      .find((l) => l.tool === 'get_message');
+      .find((l) => l.tool === 'get_message' && l.ok === false);
     expect(line).toMatchObject({ ok: false, error: 'ErrorItemNotFound' });
     expect(logs.join('\n')).not.toContain('AAMkSecretId');
   });
@@ -182,7 +182,7 @@ describe('/mcp tools', () => {
     const { app, logs } = setup(() => ({ value: 'not a list' }));
     const { body } = await callTool(app, ToolName.ListMailFolders);
     expect(body.result).toMatchObject({ isError: true, content: [{ text: 'Internal error' }] });
-    expect(logs.join('\n')).toContain('tool failed unexpectedly');
+    expect(logs.join('\n')).toContain('[tool] failed unexpectedly');
   });
 
   it('logs how large a result was and what kind of tool ran, never its content', async () => {
@@ -190,7 +190,7 @@ describe('/mcp tools', () => {
     await toolJson(app, ToolName.GetProfile);
     const line = logs
       .map((l) => JSON.parse(l) as Record<string, unknown>)
-      .find((l) => l.tool === 'get_profile');
+      .find((l) => l.tool === 'get_profile' && l.ok === true);
     expect(line).toMatchObject({ ok: true, effect: 'read' });
     expect(typeof line?.chars).toBe('number');
     expect(logs.join('\n')).not.toMatch(/Ann Example|ann@example\.com/);
@@ -244,7 +244,7 @@ describe('HTTP basics', () => {
     const res = await app.request('/nope?secret=1');
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: 'Not found' });
-    expect(logs.join('\n')).toContain('GET /nope 404');
+    expect(logs.join('\n')).toContain('[http] GET /nope 404');
     expect(logs.join('\n')).not.toContain('secret');
   });
 
