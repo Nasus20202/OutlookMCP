@@ -11,7 +11,7 @@
   "dependencies": {
     "@mcp-commons/web": "github:Nasus20202/MCPCommons#semver:1.90.0&path:/packages/web",
     "@outlook-mcp/shared": "workspace:*",
-    "svelte": "5.63.0"
+    "svelte": "5.63.1"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "7.4.0",
